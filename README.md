@@ -42,10 +42,11 @@ diagonal(11), diagonal_is_new(11)                  # 20, False: 119 = 7 x 17
 twin_square_window(1)                              # 25, 35, 49 evenly spaced
 twin_coordinates(1)                                # the same pair in level, odd index and M
 square_window(7, 11)                               # any two primes: evenly spaced only at gap 2
+window_interior_strikes(7, 11)                     # [9, 15]: 55 and 91, so not clean
 candidate(9)                                       # 25
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10 and 11 — nineteen checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10 and 11 — twenty checks in a few seconds.
 
 ## The paper in short
 
@@ -77,6 +78,8 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - walk the window between the two squares of a twin pair, where the squares and their product
   sit evenly spaced by 2t and everything else is left to smaller primes, and read the same
   window in all three coordinates — twin axis, level and odd index — side by side,
+- widen the pair to any two primes p < q and watch the even spacing, the clean interior and the
+  odd-line steps all break as soon as the gap exceeds 2,
 - and switch to the mod-30 ring of 8 spokes.
 
 ## How to cite

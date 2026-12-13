@@ -31,7 +31,7 @@ __all__ = [
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
-    "twin_coordinates", "square_window",
+    "twin_coordinates", "square_window", "window_interior_strikes",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -432,16 +432,22 @@ def square_window(p: int, q: int) -> dict[str, object]:
                       pair, twin or not
         odd steps     pd/2 then qd/2; at d = 2 these are p and q
         interiors     d/2 - 1 terms of p's progression strictly inside
-                      the lower half, the same count of q's in the upper;
-                      at d = 2 both are empty (Proposition 14(iv))
+                      the lower half, the same count of q's in the upper.
+                      These are progression terms, not candidates: every
+                      third is a base vertex (Proposition 8)
         offset        pq sits below the midpoint on M by (d^2 - 4)/12 if
                       p and q differ mod 6, else by d^2/12
 
     Corollary 11: that offset is zero exactly when d = 2, so the even
-    spacing of the three products characterises twin pairs.  At d = 4 the
-    product already misses the midpoint by 1, and p strikes once inside
-    its own half-window, at p(p + 2); the clean window closes as soon as
-    the primes are more than two apart.
+    spacing of the three products characterises twin pairs.
+
+    Proposition 16(v) is the part that bears on sieving, and it is NOT
+    the interior count above.  A cousin pair's one interior progression
+    term is p(p + 2), and since p = 1 mod 6 forces p + 2 = 3 mod 6, that
+    term is a base vertex and strikes nothing.  The strikes that matter
+    come from the far side: a cousin pair strikes inside at q(q - 6) and
+    p(p + 6).  window_interior_strikes() counts them, and the interior is
+    empty for twin pairs and for no others.
 
     'offset' is returned as a pair (numerator, 12): it is a whole number
     of positions only when 12 divides it, and the midpoint itself is a
@@ -466,6 +472,24 @@ def square_window(p: int, q: int) -> dict[str, object]:
         "offset": ((d*d - 4) if opposite else d*d, 12),
         "evenly_spaced": d == 2,
     }
+
+
+def window_interior_strikes(p: int, q: int) -> list[int]:
+    """Candidates strictly inside the window from p^2 to q^2, other than
+    pq, that p or q divides.
+
+    Proposition 16(v): this is empty exactly when q = p + 2.  It is the
+    sieving-relevant count, unlike the progression count of part (iii),
+    which includes base vertices.
+    """
+    lo, hi, mid = _M(p*p), _M(q*q), _M(p*q)
+    out = []
+    for M in range(lo + 1, hi):
+        if M == mid:
+            continue
+        if any(n % p == 0 or n % q == 0 for n in (6*M - 1, 6*M + 1)):
+            out.append(M)
+    return out
 
 
 def _M(n: int) -> int:
@@ -752,6 +776,20 @@ def verify(loud: bool = True) -> bool:
                 seen_zero.add(d)
     good &= seen_zero == {2}                             # Corollary 11
     check("Proposition 16 and Corollary 11: any two prime squares", good)
+
+    # Proposition 16(v) - the interior is empty for twins and no one else
+    good = True
+    small2 = [n for n in range(5, 900) if _is_prime(n) and n % 6 in (1, 5)]
+    for i, p in enumerate(small2):
+        for q in small2[i+1:]:
+            if q - p > 20:
+                break
+            empty = not window_interior_strikes(p, q)
+            good &= empty == (q - p == 2)
+            if q - p == 4:                       # both ends strike, as claimed
+                hit = window_interior_strikes(p, q)
+                good &= _M(q*(q - 6)) in hit and _M(p*(p + 6)) in hit
+    check("Proposition 16(v): a clean interior means a twin pair", good)
 
     # Proposition 6
     good = True
