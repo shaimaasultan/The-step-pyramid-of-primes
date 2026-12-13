@@ -1,0 +1,9 @@
+name = "pyramid"
+defaultTargets = ["Pyramid"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+
+[[lean_lib]]
+name = "Pyramid"

@@ -1,0 +1,216 @@
+/-
+# The step pyramid of primes — the Polignac side
+
+Companion formalization to "The step pyramid of primes", Section 7.
+
+## What this file claims, and what it does not
+
+De Polignac's conjecture (1849) is **open**.  Not one value of `d` is
+settled, the twin case `d = 2` included.  This file does not prove it,
+and no argument in the paper bears on it.
+
+The paper's results are *conditional*: given two primes `p < q`, they
+pin down where `p²`, `pq` and `q²` sit in each of the pyramid's three
+coordinates, and show the window between the squares is clean exactly
+when `q = p + 2`.  Every such statement takes the pair as a hypothesis.
+Polignac asserts that pairs **exist**, infinitely often, for every even
+gap.  Structure is not existence, and the distance between them is the
+whole of the open problem.
+
+So `Polignac` below is a `def ... : Prop` — a statement, never a
+theorem.  Everything proved here is what the pyramid actually supplies.
+The `#print axioms` commands at the foot of the file are the check:
+each proved result rests on Lean's own axioms and not on `sorryAx`,
+while `Polignac` is never discharged at all.
+-/
+
+import Mathlib.Tactic
+import Mathlib.Data.Nat.Prime.Basic
+
+namespace Pyramid
+
+/-! ## 1. The candidate vertex (Theorem 1) -/
+
+/-- Every prime above 3 is `±1 (mod 6)`: it sits on a candidate vertex
+of the pyramid.  This is a filter, not a primality test — 25 and 35
+satisfy it too. -/
+theorem prime_mod_six {p : ℕ} (hp : p.Prime) (h3 : 3 < p) :
+    p % 6 = 1 ∨ p % 6 = 5 := by
+  have h2 : ¬ (2 ∣ p) := by
+    intro hd
+    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).mp hd
+    omega
+  have h3' : ¬ (3 ∣ p) := by
+    intro hd
+    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).mp hd
+    omega
+  omega
+
+/-! ## 2. The three coordinates -/
+
+/-- The pyramid level of `n`, namely `⌈n/3⌉`. -/
+def level (n : ℕ) : ℕ := (n + 2) / 3
+
+/-- The position of `n` on the odd line. -/
+def oddIndex (n : ℕ) : ℕ := (n - 1) / 2
+
+/-- The twin-axis position of `n`, for `n ≡ ±1 (mod 6)`.
+    One formula serves both residues. -/
+def twinAxis (n : ℕ) : ℕ := (n + 1) / 6
+
+/-- A prime `≡ 5 (mod 6)` is the top vertex of an even level. -/
+theorem level_eq_of_mod_six_five (t : ℕ) : level (6 * t + 5) = 2 * t + 2 := by
+  unfold level; omega
+
+/-- A prime `≡ 1 (mod 6)` is the right vertex of an odd level. -/
+theorem level_eq_of_mod_six_one (t : ℕ) : level (6 * t + 1) = 2 * t + 1 := by
+  unfold level; omega
+
+/-! ## 3. Corollary 12 — the gap fixes the pair's residues
+
+This is the one result in the paper that speaks directly to prime gaps.
+It constrains the *form* a pair must take.  It produces no pair. -/
+
+/-- **Corollary 12.**  For primes `p < q` above 3 with `q = p + d`:
+the gap is even, and its residue mod 6 forces the pair's residues. -/
+theorem gap_residues {p q d : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hp3 : 3 < p) (hq3 : 3 < q) (hd : q = p + d) :
+    d % 2 = 0 ∧
+    (d % 6 = 2 → p % 6 = 5 ∧ q % 6 = 1) ∧
+    (d % 6 = 4 → p % 6 = 1 ∧ q % 6 = 5) ∧
+    (d % 6 = 0 → p % 6 = q % 6) := by
+  have hpm := prime_mod_six hp hp3
+  have hqm := prime_mod_six hq hq3
+  omega
+
+/-- A twin pair is always `(6t - 1, 6t + 1)`: the gap decides this, it is
+not a choice of notation. -/
+theorem twin_form {p : ℕ} (hp : p.Prime) (hq : (p + 2).Prime) (hp3 : 3 < p) :
+    p % 6 = 5 ∧ (p + 2) % 6 = 1 := by
+  have h := gap_residues hp hq hp3 (by omega) (rfl : p + 2 = p + 2)
+  exact h.2.1 (by norm_num)
+
+/-- A cousin pair is always `(6t + 1, 6t + 5)`. -/
+theorem cousin_form {p : ℕ} (hp : p.Prime) (hq : (p + 4).Prime) (hp3 : 3 < p) :
+    p % 6 = 1 ∧ (p + 4) % 6 = 5 := by
+  have h := gap_residues hp hq hp3 (by omega) (rfl : p + 4 = p + 4)
+  exact h.2.2.1 (by norm_num)
+
+/-! ## 4. Proposition 15 — where a twin pair sits -/
+
+/-- **Proposition 15(i), (ii).**  The twin pair at index `t` occupies
+levels `2t` and `2t + 1`, and odd indices `3t - 1` and `3t`. -/
+theorem twin_coordinates (t : ℕ) (ht : 1 ≤ t) :
+    level (6 * t - 1) = 2 * t ∧ level (6 * t + 1) = 2 * t + 1 ∧
+    oddIndex (6 * t - 1) = 3 * t - 1 ∧ oddIndex (6 * t + 1) = 3 * t := by
+  unfold level oddIndex
+  refine ⟨by omega, by omega, by omega, by omega⟩
+
+/-! ## 5. Proposition 14 — the twin square window
+
+Over `ℤ`, so that `6t - 1` needs no side condition. -/
+
+/-- **Proposition 14.**  The two squares of a twin pair and their product
+land at twin-axis positions `6t² - 2t`, `6t²` and `6t² + 2t`. -/
+theorem twin_window_positions (t : ℤ) :
+    (6 * t - 1) ^ 2 = 6 * (6 * t ^ 2 - 2 * t) + 1 ∧
+    (6 * t - 1) * (6 * t + 1) = 6 * (6 * t ^ 2) - 1 ∧
+    (6 * t + 1) ^ 2 = 6 * (6 * t ^ 2 + 2 * t) + 1 := by
+  refine ⟨by ring, by ring, by ring⟩
+
+/-- **Proposition 14(iii).**  Those three are evenly spaced, step `2t`. -/
+theorem twin_window_evenly_spaced (t : ℤ) :
+    6 * t ^ 2 - (6 * t ^ 2 - 2 * t) = 2 * t ∧
+    6 * t ^ 2 + 2 * t - 6 * t ^ 2 = 2 * t := by
+  refine ⟨by ring, by ring⟩
+
+/-! ## 6. Proposition 16 and Corollary 11 — any two prime squares
+
+`e` is the half-gap: `q = p + 2e`.  The gap between primes above 3 is
+always even (`gap_residues`), so `e` is the natural parameter, and a
+twin pair is `e = 1`. -/
+
+/-- **Proposition 16(i).**  With half-gap `e` and twin-axis span `m`, the
+spans on the twin axis, in levels and on the odd line are `m`, `2m`, `3m`
+— the ratio `1 : 2 : 3`, for every pair. -/
+theorem span_ratio (p q e m : ℤ) (hq : q = p + 2 * e) (hm : 3 * m = e * (p + q)) :
+    q ^ 2 - p ^ 2 = 6 * m := by
+  subst hq; linear_combination (-2 : ℤ) * hm
+
+/-- Twelve times the amount by which `pq` sits below the midpoint of the
+two squares on the twin axis, where `c = 1` when `p ≡ q (mod 6)` and
+`c = -1` when they differ.  Writing `d = q - p`, this is `d² - 2(1 - c)`:
+that is `d²` for matching residues and `d² - 4` for opposite ones. -/
+theorem offset_formula (p q c : ℤ) :
+    (p ^ 2 - 1) + (q ^ 2 - 1) - 2 * (p * q - c) = (q - p) ^ 2 - 2 * (1 - c) := by
+  ring
+
+/-- **Corollary 11.**  The three products are evenly spaced exactly when
+the gap is 2 — that is, exactly for a twin pair.  Matching residues
+(`c = 1`) can never give even spacing; opposite residues (`c = -1`) do so
+only at `d = 2`. -/
+theorem evenly_spaced_iff_gap_two {d c : ℤ} (hd : 0 < d) (hc : c = 1 ∨ c = -1) :
+    d ^ 2 - 2 * (1 - c) = 0 ↔ (c = -1 ∧ d = 2) := by
+  rcases hc with rfl | rfl
+  · constructor
+    · intro h
+      exact absurd h (by nlinarith)
+    · rintro ⟨h, -⟩
+      norm_num at h
+  · constructor
+    · intro h
+      have hz : (d - 2) * (d + 2) = 0 := by linear_combination h
+      rcases mul_eq_zero.mp hz with h1 | h2
+      · exact ⟨rfl, by linarith⟩
+      · exact absurd h2 (by linarith)
+    · rintro ⟨-, rfl⟩
+      norm_num
+
+/-! ## 7. The conjecture itself — stated, never proved -/
+
+/-- **De Polignac's conjecture (1849).**  Every even number occurs as the
+gap between consecutive primes, infinitely often. -/
+def Polignac : Prop :=
+  ∀ d : ℕ, 0 < d → 2 ∣ d → ∀ N : ℕ, ∃ p q : ℕ,
+    N < p ∧ p.Prime ∧ q.Prime ∧ q = p + d ∧
+    ∀ r : ℕ, p < r → r < q → ¬ r.Prime
+
+/-- The twin prime conjecture. -/
+def TwinPrimes : Prop :=
+  ∀ N : ℕ, ∃ p : ℕ, N < p ∧ p.Prime ∧ (p + 2).Prime
+
+/-- Twin primes is the `d = 2` case of Polignac.  This direction *is*
+provable — it is the easy one, and it is the only link between the two
+that anyone has. -/
+theorem twinPrimes_of_polignac : Polignac → TwinPrimes := by
+  intro h N
+  obtain ⟨p, q, hN, hp, hq, hqd, -⟩ := h 2 (by norm_num) ⟨1, rfl⟩ N
+  subst hqd
+  exact ⟨p, hN, hp, hq⟩
+
+/-
+## Where the gap is
+
+Everything above is proved.  `Polignac` is not, and nothing above brings
+it closer.  To see why, read `gap_residues` again: its conclusion is a
+statement *about* `p` and `q`, and both are hypotheses.  Discharging
+those hypotheses — producing a prime pair at a given even gap, above
+every bound — is precisely what no one can do.
+
+The pyramid tells you what a pair must look like.  It does not tell you
+that one is there.
+-/
+
+#print axioms prime_mod_six
+#print axioms gap_residues
+#print axioms twin_form
+#print axioms cousin_form
+#print axioms twin_coordinates
+#print axioms twin_window_positions
+#print axioms twin_window_evenly_spaced
+#print axioms span_ratio
+#print axioms offset_formula
+#print axioms evenly_spaced_iff_gap_two
+#print axioms twinPrimes_of_polignac
+
+end Pyramid
