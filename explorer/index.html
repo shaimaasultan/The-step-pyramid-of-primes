@@ -60,6 +60,13 @@ button.alt{background:var(--bg);color:var(--ink);border-color:var(--line)}
 .row input{flex:1 1 180px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips button{min-height:36px;padding:4px 12px;font-weight:500;font-size:14px}
+.ctw{overflow-x:auto;margin-top:18px}
+.ct{border-collapse:collapse;font-size:14px;min-width:100%}
+.ct th,.ct td{text-align:right;padding:6px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ct th:first-child,.ct td:first-child{text-align:left}
+.ct thead th{color:var(--mut);font-weight:500}
+.ct td:first-child{color:var(--mut)}
+.ct tbody tr:last-child td{border-bottom:none}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
 dt{color:var(--mut)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 .big{font:600 30px/1.1 Inter,sans-serif;margin-bottom:6px}
@@ -167,6 +174,8 @@ p{max-width:70ch}
 </div>
 <div class="figs" id="qfigs"></div>
 <p class="note" id="qnote"></p>
+<div class="ctw"><table class="ct" id="qct"></table></div>
+<p class="note" id="qsteps"></p>
 </div>
 <aside>
 <div class="box">
@@ -483,11 +492,26 @@ function qdraw(){
     lab(D2,P2*P2,'var(--pr)')+lab(mid,P2*P1,'var(--fp)')+lab(D1,P1*P1,'var(--pr)')+
     sub(D2)+sub(mid)+sub(D1)+br(D2,mid)+br(mid,D1);
   $('qtV').textContent=t;
-  $('qpair').innerHTML=`The pair is <b>${P2}</b> and <b>${P1}</b>. Their squares sit at M = 6t\u00b2 \u2212 2t = <b>${fmt(D2)}</b> and 6t\u00b2 + 2t = <b>${fmt(D1)}</b>, with the product ${P2} \u00d7 ${P1} = <b>${fmt(P2*P1)}</b> at M = 6t\u00b2 = <b>${fmt(mid)}</b>, exactly halfway.`;
+  $('qpair').innerHTML=`The pair is <b>${P2}</b> and <b>${P1}</b>. Their squares sit at M = 6t\u00b2 \u2212 2t = <b>${fmt(D2)}</b> and 6t\u00b2 + 2t = <b>${fmt(D1)}</b>, with the product ${P2} \u00d7 ${P1} = <b>${fmt(P2*P1)}</b> at M = 6t\u00b2 = <b>${fmt(mid)}</b>, exactly halfway.`+
+    `<br><br>In the pyramid ${P2} is the top vertex of level 2t = <b>${fmt(2*t)}</b> and ${P1} the right vertex of level 2t + 1 = <b>${fmt(2*t+1)}</b>, so t = \u230aL\u209a/2\u230b = C + 1, one more than the drift. On the odd line they are the consecutive indexes 3t \u2212 1 = <b>${fmt(3*t-1)}</b> and 3t = <b>${fmt(3*t)}</b>.`;
   $('qfigs').innerHTML=`<div><b>${fmt(W)}</b>positions wide, 4t</div>`+
     `<div><b>${fmt(2*t)}</b>between each mark, 2t</div>`+
     `<div><b>${fmt(tw)}</b>twin pairs strictly inside</div>`;
   $('qnote').innerHTML=`Of the ${fmt(W-1)} positions strictly between the two squares, ${fmt(tw)} are twin pairs and ${fmt(cut)} are struck by primes below ${P2}. Exactly one of them, M = ${fmt(mid)}, is struck by the pair itself, and it is the midpoint. Click any dot to factor the pair sitting there.`;
+  const oix=n=>(n-1)/2, pm=[D2,mid,D1], pv=[P2*P2,P2*P1,P1*P1];
+  const row=(name,v,stp,sp)=>`<tr><td>${name}</td>`+v.map(x=>`<td>${fmt(x)}</td>`).join('')+
+    `<td>${stp}</td><td>${fmt(sp)}</td></tr>`;
+  $('qct').innerHTML=`<thead><tr><th>Coordinate</th><th>${fmt(P2)}\u00b2</th><th>${fmt(P2)} \u00d7 ${fmt(P1)}</th>`+
+    `<th>${fmt(P1)}\u00b2</th><th>Steps</th><th>Span</th></tr></thead><tbody>`+
+    row('Twin axis M',pm,`${fmt(2*t)}, ${fmt(2*t)}`,4*t)+
+    row('Level L',pv.map(lev),`${fmt(4*t-1)}, ${fmt(4*t+1)}`,8*t)+
+    row('Odd index \u2113',pv.map(oix),`${fmt(P2)}, ${fmt(P1)}`,12*t)+
+    `</tbody>`;
+  $('qsteps').innerHTML=`On the twin axis both steps are 2t = ${fmt(2*t)}. In the pyramid they are not: `+
+    `${fmt(4*t-1)} and ${fmt(4*t+1)}, because the two squares are \u2261 1 (mod 6) and sit on right vertices of odd levels, `+
+    `while the product is \u2261 \u22121 (mod 6) and sits on the top vertex of an even level. On the odd line the two steps `+
+    `are exactly <b>${fmt(P2)}</b> and <b>${fmt(P1)}</b> \u2014 the pair itself, since the odd line straightens each `+
+    `zigzag to a single step p, so the window is one step of ${fmt(P2)}'s progression then one of ${fmt(P1)}'s.`;
   qshow();
 }
 function qshow(){
@@ -496,8 +520,10 @@ function qshow(){
   const why=M==D2?`${P2}\u00b2, the lower end of the window`:M==D1?`${P1}\u00b2, the upper end`:
     M==mid?`${P2} \u00d7 ${P1}, the midpoint and the only interior position the pair strikes`:
     (isP(lo)&&isP(hi))?'a twin pair, left standing by every prime below '+P2:'struck by a prime below '+P2;
-  $('qdet').innerHTML=`<h3>M = ${fmt(M)}</h3><dl><dt>6M \u2212 1</dt><dd>${fmt(lo)} = ${facS(lo)}</dd>`+
-    `<dt>6M + 1</dt><dd>${fmt(hi)} = ${facS(hi)}</dd><dt>Role</dt><dd>${why}</dd></dl>`;
+  $('qdet').innerHTML=`<h3>M = ${fmt(M)}</h3><dl><dt>6M \u2212 1</dt><dd>${fmt(lo)}${isP(lo)?' \u2014 prime':' = '+facS(lo)}</dd>`+
+    `<dt>6M + 1</dt><dd>${fmt(hi)}${isP(hi)?' \u2014 prime':' = '+facS(hi)}</dd><dt>Levels</dt><dd>2M = ${fmt(2*M)} and ${fmt(2*M+1)}</dd>`+
+    `<dt>Odd indexes</dt><dd>3M \u2212 1 = ${fmt(3*M-1)} and ${fmt(3*M)}</dd>`+
+    `<dt>Role</dt><dd>${why}</dd></dl>`;
 }
 $('qt').max=qT.length-1;
 $('qt').oninput=e=>{st.qi=+e.target.value;st.qm=6*qT[st.qi]*qT[st.qi];qdraw()};

@@ -74,7 +74,8 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - recompute the statistics up to 1,000,000,
 - sieve any window of up to 200,000 levels starting as high as 10¹², using the closed-form entry point, with or without a prime list,
 - walk the window between the two squares of a twin pair, where the squares and their product
-  sit evenly spaced by 2t and everything else is left to smaller primes,
+  sit evenly spaced by 2t and everything else is left to smaller primes, and read the same
+  window in all three coordinates — twin axis, level and odd index — side by side,
 - and switch to the mod-30 ring of 8 spokes.
 
 ## How to cite
