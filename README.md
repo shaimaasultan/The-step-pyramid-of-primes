@@ -46,7 +46,7 @@ window_interior_strikes(7, 11)                     # [9, 15]: 55 and 91, so not 
 candidate(9)                                       # 25
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10 and 11 — twenty checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10 and 11 — twenty-one checks in a few seconds.
 
 ## The paper in short
 

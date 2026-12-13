@@ -438,6 +438,20 @@ def square_window(p: int, q: int) -> dict[str, object]:
         offset        pq sits below the midpoint on M by (d^2 - 4)/12 if
                       p and q differ mod 6, else by d^2/12
 
+    d is even for every pair, since every prime above 2 is odd, and the
+    half-gap e = d/2 is what the formulas are really in terms of:
+
+        spans         e(p+q)/3, 2e(p+q)/3, e(p+q)
+        odd steps     pe and qe
+        interiors     e - 1 on each side
+        offset        (e^2 - 1)/3 if p and q differ mod 6, else e^2/3
+        a twin pair   e = 1
+
+    6 | d exactly when p = q (mod 6), that is when 3 | e, which is the
+    case where e^2/3 is whole; otherwise 3 does not divide e and
+    (e^2 - 1)/3 is.  Parity also makes every square 1 mod 24, so the
+    three spans are divisible by 4, 8 and 12, never merely even.
+
     Corollary 11: that offset is zero exactly when d = 2, so the even
     spacing of the three products characterises twin pairs.
 
@@ -460,7 +474,7 @@ def square_window(p: int, q: int) -> dict[str, object]:
     d = q - p
     opposite = p % 6 != q % 6
     return {
-        "p": p, "q": q, "gap": d, "opposite_mod6": opposite,
+        "p": p, "q": q, "gap": d, "half_gap": d // 2, "opposite_mod6": opposite,
         "M": (_M(p*p), _M(p*q), _M(q*q)),
         "levels": (level(p*p), level(p*q), level(q*q)),
         "odd_indexes": (odd_index(p*p), odd_index(p*q), odd_index(q*q)),
@@ -790,6 +804,25 @@ def verify(loud: bool = True) -> bool:
                 hit = window_interior_strikes(p, q)
                 good &= _M(q*(q - 6)) in hit and _M(p*(p + 6)) in hit
     check("Proposition 16(v): a clean interior means a twin pair", good)
+
+    # the half-gap form, and what parity forces
+    good = True
+    for i, p in enumerate(small):
+        for q in small[i+1:]:
+            if q - p > 40:
+                break
+            w = square_window(p, q)
+            e = w["half_gap"]
+            good &= w["gap"] == 2 * e                    # always even
+            good &= (w["gap"] % 6 == 0) == (not w["opposite_mod6"])
+            good &= (w["M_span"], w["level_span"], w["odd_index_span"]) == \
+                    (e*(p+q)//3, 2*e*(p+q)//3, e*(p+q))
+            good &= w["odd_index_steps"] == (p*e, q*e)
+            good &= w["interior_terms"] == (e - 1, e - 1)
+            num, den = w["offset"]                       # 12*offset = 4*(e^2-1) or 4e^2
+            good &= num == (4*(e*e - 1) if w["opposite_mod6"] else 4*e*e)
+            good &= (w["M_span"] % 4, w["level_span"] % 8, w["odd_index_span"] % 12) == (0, 0, 0)
+    check("the half-gap e = d/2, and spans divisible by 4, 8 and 12", good)
 
     # Proposition 6
     good = True
