@@ -197,6 +197,8 @@ p{max-width:70ch}
 <label for="ww">Levels in the window: <span id="wwV"></span></label>
 <input type="range" id="ww" min="1000" max="200000" step="1000" value="50000">
 <p class="note">A can go up to 10<sup>12</sup>, where the candidates are around 3 &times; 10<sup>12</sup>.</p>
+<label class="chk" for="wnp"><input type="checkbox" id="wnp"> Without a prime list</label>
+<p class="note">Run every odd q ≡ ±1 (mod 6) up to √(3B) as a generator, prime or not. Same answer, about ln(3B)/6 times the work.</p>
 <button id="wgo">Sieve this window</button>
 <div class="jumps">
 <button class="j" data-a="1000000">Height 10<sup>6</sup></button>
@@ -431,38 +433,40 @@ const wlev=n=>Math.ceil(n/3), wcand=L=>L%2==0?3*L-1:3*L-2;
 function smallPrimes(lim){const s=new Uint8Array(lim+1).fill(1);s[0]=s[1]=0;
   for(let i=2;i*i<=lim;i++)if(s[i])for(let j=i*i;j<=lim;j+=i)s[j]=0;
   const o=[];for(let i=2;i<=lim;i++)if(s[i])o.push(i);return o}
-function sieveWindow(A,W){
-  const B=A+W-1,t0=performance.now();
-  const bp=smallPrimes(Math.floor(Math.sqrt(3*B))+1);
+function sieveWindow(A,W,noList){
+  const B=A+W-1,t0=performance.now(),lim=Math.floor(Math.sqrt(3*B))+1;
+  let bp;
+  if(noList){bp=[];for(let q=5;q<=lim;q++){const m=q%6;if(m==1||m==5)bp.push(q)}}
+  else bp=smallPrimes(lim).filter(p=>p>=5);
   const tb=performance.now();
   const comp=new Uint8Array(W);
-  for(const p of bp){ if(p<5)continue;
+  for(const p of bp){
     const Lp=wlev(p),per=2*p;
     for(const r of [Lp%per,(per+1-Lp)%per]){
       let st=A+(((r-A)%per)+per)%per;
-      for(let L=st;L<=B;L+=per)comp[L-A]=1}}
-  for(const p of bp){const L=wlev(p);if(p>=5&&L>=A&&L<=B)comp[L-A]=0}
+      for(let L=st;L<=B;L+=per){if(L!=Lp)comp[L-A]=1}}}
   const hits=[];let n=0;
   for(let i=0;i<W;i++){const L=A+i;if(L<2)continue;if(!comp[i]){n++;if(hits.length<24)hits.push(L)}}
   return {n,hits,bp:bp.length,ms:performance.now()-t0,base:tb-t0,B}
 }
 function wrun(){
-  const A=Math.max(2,Math.min(1e12,Math.floor(+$('wa').value||2))),W=+$('ww').value;
+  const A=Math.max(2,Math.min(1e12,Math.floor(+$('wa').value||2))),W=+$('ww').value,nl=$('wnp').checked;
   $('wa').value=A;
-  const r=sieveWindow(A,W);
+  const r=sieveWindow(A,W,nl);
   const dens=(r.n/W*100).toFixed(2), pred=(300/Math.log(3*A)).toFixed(2);
   $('wfigs').innerHTML=`<div><b>${fmt(r.n)}</b>prime levels in the window</div>`+
     `<div><b>${r.ms.toFixed(0)} ms</b>to sieve ${fmt(W)} levels</div>`+
-    `<div><b>${fmt(r.bp)}</b>base primes, up to \u221a(3B)</div>`;
+    `<div><b>${fmt(r.bp)}</b>${nl?'generators (every q \u2261 \u00b11 mod 6)':'base primes'}, up to \u221a(3B)</div>`;
   $('wnote').innerHTML=`Levels <b>${fmt(A)}</b> to <b>${fmt(r.B)}</b>, candidates around ${fmt(3*A)}. `+
     `That is ${dens}% of the levels, against ${pred}% predicted by 3 / ln(3L). `+
     `Nothing below level ${fmt(A)} was looked at; the memory used was ${fmt(W)} bytes, not ${fmt(3*r.B)}. `+
-    `Finding the base primes took ${r.base.toFixed(0)} ms of the total.`;
+    `${nl?'No prime list was used: every odd q \u2261 \u00b11 (mod 6) up to \u221a(3B) was run as a generator, each striking its progressions except the one level holding q itself. Only A and B went in.':'Listing the base primes took '+r.base.toFixed(0)+' ms of the total.'}`;
   $('wlist').innerHTML=`<p class="note">First prime levels found, with the candidate each one holds:</p><p class="note" style="line-height:1.9">`+
     r.hits.map(L=>`<code>L${fmt(L)}</code> \u2192 ${fmt(wcand(L))}`).join(' &nbsp;\u00b7&nbsp; ')+' \u2026</p>';
 }
 $('ww').oninput=e=>{$('wwV').textContent=fmt(+e.target.value)};
 $('wwV').textContent=fmt(+$('ww').value);
+$('wnp').onchange=wrun;
 $('wgo').onclick=wrun;
 $('wa').onkeydown=e=>{if(e.key=='Enter')wrun()};
 document.querySelectorAll('.jumps .j[data-a]').forEach(b=>b.onclick=()=>{$('wa').value=b.dataset.a;wrun()});

@@ -26,7 +26,7 @@ This is a **filter, not a primality test**. Up to 1,000,000 there are 333,332 ca
 - **Twins and cousins.** Two consecutive prime levels are twin primes when the first level is even and cousin primes when it is odd. Up to 10,000,000 there are 58,979 of the first and 58,621 of the second.
 - **Waves.** Level `L` lies on the zigzag of `p` exactly when `cos(π(2L − 1) / 2p)` returns to its value at `Lₚ`, which gives the closed-form level progressions `L = 2pm + Lₚ` and `L = 2pm + (2p + 1 − Lₚ)`.
 - **The odd line.** Dropping the base vertices leaves the odd numbers, and there each prime's zigzag is a single arithmetic progression `ℓ = ℓₚ + pj` of step `p`. The pyramid's two branches of period `2p` are what survives deleting every third term, the multiples of `3p`. This is the setting of Sundaram's sieve.
-- **Sieving a window.** Corollary 5 gives the first level of each prime's zigzag inside a band in closed form, `L = A + ((r − A) mod 2p)`, so any window can be sieved on its own without touching a level beneath it. A 200,000-level window costs 0.009 s at height 10⁶ and 0.083 s at 10¹¹.
+- **Sieving a window.** Corollary 5 gives the first level of each prime's zigzag inside a band in closed form, `L = A + ((r − A) mod 2p)`, so any window can be sieved on its own without touching a level beneath it. A 200,000-level window costs 0.009 s at height 10⁶ and 0.083 s at 10¹¹. The prime list can be dropped altogether by running every odd `q ≡ ±1 (mod 6)` up to `√(3B)` as a generator, which gives the identical answer for a factor of about `ln(3B)/6` more work — so a band can be filtered from its two endpoints alone.
 - **The mod-30 wheel.** The same construction on 2 × 3 × 5 gives levels of 30 numbers with 8 candidate spokes, raising the prime share among candidates to 29.4%.
 
 Every numerical claim in the paper was checked against an exact sieve; the ranges and counts are stated with the results.
@@ -40,7 +40,7 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - mark the twin and cousin pairs and the base vertex each one straddles,
 - compare the prime levels in view against the `3 / ln(3L)` prediction,
 - recompute the statistics up to 1,000,000,
-- sieve any window of up to 200,000 levels starting as high as 10¹², using the closed-form entry point,
+- sieve any window of up to 200,000 levels starting as high as 10¹², using the closed-form entry point, with or without a prime list,
 - and switch to the mod-30 ring of 8 spokes.
 
 ## How to cite
