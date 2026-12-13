@@ -3,3 +3,7 @@
 # Note: "Step Pyramid Distribution for Prime Numbers(1).pdf" carries the
 # author's postal address and phone number on page 1. Keep the repository
 # private, or take those off that page, before making it public.
+
+# Python bytecode
+__pycache__/
+*.pyc

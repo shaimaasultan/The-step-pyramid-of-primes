@@ -453,7 +453,7 @@ def verify(loud: bool = True) -> bool:
     for q in [x for x in primes if x >= 5][:2000]:
         t = twin_parameter(q)
         good &= t == level(q) // 2 and q in (6 * t - 1, 6 * t + 1)
-    check("Proposition 11: t_q = floor(L_q/2) and q = 6t +/- 1", good)
+    check("Proposition 11: t_p = floor(L_p/2) and p = 6t +/- 1", good)
 
     good = True
     for A, B in ((2, 4_000), (40_000, 44_000), (400_000, 404_000)):
@@ -461,7 +461,7 @@ def verify(loud: bool = True) -> bool:
                  if _is_prime(candidate(L)) and _is_prime(candidate(L + 1))]
         good &= twin_levels(A, B) == truth
         good &= twin_levels(A, B, no_prime_list=True) == truth
-    check("Proposition 11: twin levels by the +/-t_q rule, in a window", good)
+    check("Proposition 11 and Corollary 8: twin levels by the +/-t_p rule", good)
 
     good = True
     gens = [x for x in primes if x >= 5]
@@ -473,7 +473,7 @@ def verify(loud: bool = True) -> bool:
                 # q strikes M, but some smaller generator must strike it too
                 good &= any(M != tr and M % r in (tr % r, (-tr) % r)
                             for r, tr in smaller)
-    check("Corollary 6 for twins: q's first NEW strike is at M = (q^2 - 1)/6", good)
+    check("Corollary 6 for twins: p's first NEW strike is at M = (p^2 - 1)/6", good)
 
     # Proposition 6
     good = True
