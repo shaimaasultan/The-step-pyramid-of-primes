@@ -1,0 +1,45 @@
+# The step pyramid of primes
+
+A geometric view of the 6k ± 1 structure of the primes, with an interactive explorer.
+
+The positive integers are arranged on a step pyramid of nested triangles, three numbers to a level, so that level `L` holds `3L − 2`, `3L − 1` and `3L`. The multiples of 3 fill one corner. Every prime above 3 lands on one of the other two corners, alternating between them from level to level.
+
+## What is here
+
+| Path | What it is |
+| --- | --- |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 22 pages |
+| [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
+| [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
+
+The explorer needs no build step and no network. Open `explorer/index.html` in any browser.
+
+## The paper in short
+
+The pyramid makes one classical fact visible at a glance: apart from 2 and 3, a prime never sits on the base corner or on the even corner of a level. That is exactly the statement that every prime `p > 3` satisfies `p ≡ ±1 (mod 6)`.
+
+This is a **filter, not a primality test**. Up to 1,000,000 there are 333,332 candidate positions and only 78,496 of them hold primes — 23.5%. The revised draft replaces the original paper's claim of a constant-cost primality test with that smaller, correct claim, and adds measured results:
+
+- **Composite zigzags.** The multiples of a prime `p` trace their own path across the candidate vertices, with level steps alternating between two fixed sizes `2p − 2Lₚ + 1` and `2Lₚ − 1` that sum to `2p`. Collecting the zigzags of all primes reproduces the sieve of Eratosthenes.
+- **Rotation of every multiple.** Including the multiples that miss the candidate vertices, the multiples of `p` cycle through the three corners, climbing exactly `p` levels per turn.
+- **Height.** The chance that level `L` holds a prime is about `3 / ln(3L)`, and the count of prime levels below height `H` tracks `li(3H) − li(5)` closely. Treating the zigzags as independent overshoots by `2e^(−γ) ≈ 1.123`, which is Mertens' third theorem.
+- **Twins and cousins.** Two consecutive prime levels are twin primes when the first level is even and cousin primes when it is odd. Up to 10,000,000 there are 58,979 of the first and 58,621 of the second.
+- **Waves.** Level `L` lies on the zigzag of `p` exactly when `cos(π(2L − 1) / 2p)` returns to its value at `Lₚ`, which gives the closed-form level progressions `L = 2pm + Lₚ` and `L = 2pm + (2p + 1 − Lₚ)`.
+- **The mod-30 wheel.** The same construction on 2 × 3 × 5 gives levels of 30 numbers with 8 candidate spokes, raising the prime share among candidates to 29.4%.
+
+Every numerical claim in the paper was checked against an exact sieve; the ranges and counts are stated with the results.
+
+## The explorer
+
+A single HTML file with no dependencies. It draws any range of levels, and lets you
+
+- test any number against both the original rule and the corrected one,
+- trace the zigzag of any prime, with or without the multiples that miss the candidate vertices,
+- mark the twin and cousin pairs and the base vertex each one straddles,
+- compare the prime levels in view against the `3 / ln(3L)` prediction,
+- recompute the statistics up to 1,000,000,
+- and switch to the mod-30 ring of 8 spokes.
+
+## Status
+
+The revised draft is a working paper, not a published one. Corrections are welcome.

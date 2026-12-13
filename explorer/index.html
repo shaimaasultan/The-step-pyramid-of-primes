@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prime pyramid explorer</title>
+<meta name="claude:search" content="An interactive explorer for the step pyramid layout of the whole numbers, where each level is a triangle and every prime above 3 lands on a candidate vertex. Click any vertex to see its level, its 6k±1 form and its factors, draw the zigzag that joins the multiples of a small prime across the levels or the cycle of all its multiples, compare the prime levels in view with the 3 / ln(3L) prediction, mark the twin and cousin pairs and the base vertex each straddles, switch to the mod-30 wheel drawn as a ring of 8 spokes and mark each prime's 8 progressions, test any number with the pyramid rule and compare it with the true answer, and see statistics on how often candidate vertices are really prime. It resembles a Ulam spiral or wheel factorization visualizer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15120d);--ink:light-dark(#20160c,#f1e6d0);--mut:light-dark(#6d6253,#a89a83);
+--band:light-dark(#e2b45c,#2a2010);--bandink:light-dark(#20160c,#f1d9a4);
+--line:light-dark(#d9cdb8,#3a3226);--panel:light-dark(#faf5ea,#1d1912);
+--pr:light-dark(#1f45c9,#86a2ff);--fp:light-dark(#d81b60,#ff6f9f);
+--tw:light-dark(#d2601a,#ff9a5c);--co:light-dark(#0e7f62,#45c9a5);--base:light-dark(#b07a12,#d9a640);--ev:light-dark(#cbbfa9,#4a4134)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:var(--bandink)}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px)}
+header p{max-width:68ch;margin:0;font-size:17px}
+.figs{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:22px}
+.figs div{font-size:14px}.figs b{display:block;font:600 clamp(26px,3.5vw,36px)/1.1 Inter,sans-serif}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:28px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+#svg,#rsvg{width:100%;display:block;touch-action:manipulation}
+#svg text,#rsvg text{font:13px Inter,sans-serif;fill:var(--ink)}
+#svg .lv,#rsvg .lv{fill:var(--mut);font-size:13px}
+#svg circle,#rsvg circle{cursor:pointer}
+#svg circle:focus,#rsvg circle:focus{outline:none;stroke:var(--ink);stroke-width:3}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+aside{display:grid;gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.box h3{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+label:first-of-type{margin-top:0}
+input,select,button{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 10px}
+input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--pr)}
+button{cursor:pointer;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding-inline:16px}
+button.alt{background:var(--bg);color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px;margin:6px 0 0;cursor:pointer}
+.chk input{min-height:0;width:22px;height:22px;margin:0;accent-color:var(--pr)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{flex:1 1 180px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-height:36px;padding:4px 12px;font-weight:500;font-size:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.big{font:600 30px/1.1 Inter,sans-serif;margin-bottom:6px}
+.pr{color:var(--pr)}.fp{color:var(--fp)}
+.test{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:760px){.test{grid-template-columns:minmax(0,1fr)}}
+ol{margin:0;padding-left:1.3em}ol li{margin:4px 0}
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.verdict div{border-radius:10px;padding:12px 14px;border:1px solid var(--line)}
+.verdict b{display:block;font-size:20px}
+.verdict small{color:var(--mut);font-size:13px}
+.bad{border-color:var(--fp)!important;box-shadow:inset 0 0 0 1px var(--fp)}
+.sec{border-top:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
+@media(max-width:760px){.stats{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.bar i{display:block;height:20px;border-radius:4px;background:var(--pr)}
+.bar i.f{background:var(--fp)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+p{max-width:70ch}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Prime pyramid explorer</h1>
+<p>Each level is a triangle holding three numbers: a multiple of 3 on the base vertex and two neighbours on the top and right vertices. Every prime above 3 lands on a candidate vertex, but so do composites such as 25, 35 and 49. Each prime's multiples form their own zigzag across the levels, and the composites are where those zigzags land.</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<section class="band"><div class="in main">
+<div>
+<svg id="svg" role="img" aria-label="Nested triangles of the step pyramid with numbered vertices"></svg>
+<div class="key">
+<span style="--c:var(--pr)">Prime</span>
+<span style="--c:var(--fp)">Composite on a candidate vertex</span>
+<span style="--c:var(--base)">Multiple of 3 (base)</span>
+<span style="--c:var(--ev)">Even, not a candidate</span>
+<span id="ktw" style="--c:var(--tw);display:none">Twin pair, gap 2</span>
+<span id="kco" style="--c:var(--co);display:none">Cousin pair, gap 4</span>
+</div>
+</div>
+<aside>
+<div class="box">
+<h3>View</h3>
+<label for="start">First level: <span id="startV"></span></label>
+<input type="range" id="start" min="1" max="400" value="1">
+<label for="count">Levels shown: <span id="countV"></span></label>
+<input type="range" id="count" min="3" max="30" value="12">
+<label for="hl">Draw the zigzag of</label>
+<select id="hl"><option value="0">Nothing</option><option value="1">1 (every candidate)</option><option>5</option><option>7</option><option>11</option><option>13</option><option>17</option><option>19</option><option>23</option></select>
+<label class="chk" for="all"><input type="checkbox" id="all"> Show every multiple</label>
+<label class="chk" for="tc"><input type="checkbox" id="tc"> Mark twin and cousin pairs</label>
+<p class="note" id="zz"></p>
+<div class="chips" id="jumps"></div>
+</div>
+<div class="box" id="det" aria-live="polite"></div>
+<div class="box" id="ht" aria-live="polite"></div>
+</aside>
+</div></section>
+
+<section class="band sec"><div class="in test">
+<div>
+<h2>Test a number with the pyramid rule</h2>
+<p>This runs the check from section 1.2 of the paper step by step, then compares its verdict with true primality.</p>
+<form id="tf" class="row">
+<input id="tx" type="text" inputmode="numeric" autocomplete="off" aria-label="Number to test" value="35">
+<button>Test</button>
+</form>
+<div class="chips" id="tchips"></div>
+<div class="verdict" id="verd"></div>
+</div>
+<div><h3 style="margin-top:0">Steps</h3><ol id="steps"></ol><p class="note" id="lvnote"></p></div>
+</div></section>
+
+<section class="band sec"><div class="in">
+<h2 id="stH">How often a candidate vertex is really prime</h2>
+<div class="row" style="margin-bottom:18px">
+<label for="lim" style="margin:0">Count up to</label>
+<select id="lim"><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000">100,000</option><option value="1000000" selected>1,000,000</option></select>
+</div>
+<div class="stats">
+<div><h3>Share of candidates that are prime, by range</h3><div id="b1"></div>
+<p class="note">Candidates are the numbers 6k − 1 and 6k + 1, the only vertices where a prime above 3 can sit.</p></div>
+<div><h3>What knocks out the composite candidates</h3><div id="b2"></div>
+<p class="note">Each composite candidate is counted under its smallest prime factor. Removing multiples of 5 too, as a mod-30 wheel does, would rule out the first bar.</p></div>
+</div>
+<h3 style="margin-top:26px">Twin and cousin pairs</h3>
+<div class="figs" id="tcfigs" style="margin-top:10px"></div>
+<p class="note" id="twin"></p>
+</div></section>
+
+<section class="band sec"><div class="in">
+<h2>The mod-30 ring of 8 spokes</h2>
+<p>Building the same picture on 2 × 3 × 5 = 30 gives levels of 30 numbers, of which only 8 can hold a prime. Drawn as a ring, each level is a circle and the candidates are spokes at 1, 7, 11, 13, 17, 19, 23 and 29. Mirror pairs sit opposite each other across the vertical. Each prime now has 8 progressions, one per spoke, repeating every p levels instead of 2p.</p>
+<div class="main" style="margin-top:22px">
+<div>
+<svg id="rsvg" role="img" aria-label="The mod-30 wheel drawn as rings with 8 candidate spokes"></svg>
+<div class="key">
+<span style="--c:var(--pr)">Prime</span>
+<span style="--c:var(--fp)">Composite on a spoke</span>
+</div>
+</div>
+<aside>
+<div class="box">
+<h3>Ring view</h3>
+<label for="rstart">First level: <span id="rstartV"></span></label>
+<input type="range" id="rstart" min="1" max="200" value="1">
+<label for="rcount">Levels shown: <span id="rcountV"></span></label>
+<input type="range" id="rcount" min="3" max="12" value="7">
+<label for="rp">Mark the multiples of</label>
+<select id="rp"><option value="0">Nothing</option><option>7</option><option>11</option><option>13</option><option>17</option><option>19</option><option>23</option><option>29</option></select>
+<p class="note" id="rzz"></p>
+</div>
+<div class="box" id="rdet" aria-live="polite"></div>
+</aside>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-US');
+const isP=n=>{if(n<2)return false;if(n%2==0)return n==2;if(n%3==0)return n==3;for(let i=5;i*i<=n;i+=6){if(n%i==0||n%(i+2)==0)return false}return true};
+const fac=n=>{const f=[];for(const p of[2,3])while(n%p==0){f.push(p);n/=p}for(let i=5;i*i<=n;i+=6)for(const p of[i,i+2])while(n%p==0){f.push(p);n/=p}if(n>1)f.push(n);return f};
+const facS=n=>{const f=fac(n),m=new Map;f.forEach(p=>m.set(p,(m.get(p)||0)+1));return[...m].map(([p,e])=>e>1?p+'<sup>'+e+'</sup>':p).join(' × ')};
+const lev=n=>Math.ceil(n/3);
+const pos=n=>['base','right','top'][n%3];
+const cand=n=>n>3&&(n%6==1||n%6==5);
+const kind=n=>n%3==0&&n!=3?'base':isP(n)?'pr':n==1?'ev':cand(n)?'fp':n%2==0?'ev':'base';
+const col={pr:'var(--pr)',fp:'var(--fp)',base:'var(--base)',ev:'var(--ev)'};
+const form=n=>n%6==1?'6·'+(n-1)/6+' + 1':n%6==5?'6·'+(n+1)/6+' − 1':'—';
+
+let st={start:1,count:12,hl:0,sel:35,x:'35',lim:1000000,rstart:1,rcount:7,rp:0,rsel:49,tc:false};
+try{Object.assign(st,JSON.parse(localStorage.getItem('pyr')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('pyr',JSON.stringify(st))}catch(e){}};
+
+const svg=$('svg');
+function draw(){
+  const W=svg.clientWidth||600,nar=W<640,w=nar?.95:1.35,H=Math.round(Math.min(Math.max(W*(nar?1.05:.78),380),640));
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
+  const a=st.start,c=st.count,pad=34;
+  const R=Math.min((W/2-pad-16)/w,(H-pad*2)/1.5),cx=W/2,cy=pad+R*1.02;
+  const sc=i=>(i+.7)/(c+.7)*R;
+  const P=(i,v)=>{const s=sc(i);return v=='top'?[cx,cy-s]:v=='base'?[cx-w*s,cy+.48*s]:[cx+w*s,cy+.48*s]};
+  let tri='',dots='',lbl='',zpts=[];
+  const gap=R/(c+.7),showL=gap>=16,every=Math.ceil(18/gap);
+  for(let i=0;i<c;i++){
+    const L=a+i,t=P(i,'top'),b=P(i,'base'),r=P(i,'right');
+    tri+=`<polygon points="${t} ${b} ${r}" fill="none" stroke="var(--line)" stroke-width="${i==0?2:1}"/>`;
+    if(i%every==0||i==c-1)lbl+=`<text class="lv" x="${(t[0]+b[0])/2-14}" y="${(t[1]+b[1])/2}" text-anchor="end">L${L}</text>`;
+    for(const[n,p]of[[3*L,b],[3*L-1,t],[3*L-2,r]]){
+      const k=kind(n),hit=onZ(n),dim=st.hl&&!hit,sel=n==st.sel;
+      if(hit)zpts.push([n,p]);
+      const rad=sel?8:Math.max(3.5,Math.min(6,gap/3));
+      if(hit)dots+=`<circle cx="${p[0]}" cy="${p[1]}" r="${rad+5}" fill="none" stroke="var(--ink)" stroke-width="2" pointer-events="none"/>`;
+      dots+=`<circle data-n="${n}" tabindex="0" cx="${p[0]}" cy="${p[1]}" r="${rad}" fill="${col[k]}" opacity="${dim?.3:1}" stroke="${sel?'var(--ink)':'none'}" stroke-width="2.5"><title>${n}</title></circle>`;
+      if(showL||sel){const v=pos(n),dx=v=='base'?-10:v=='top'?11:8,dy=v=='right'?17:v=='base'?16:4,an=v=='base'?'end':'start';
+        dots+=`<text x="${p[0]+dx}" y="${p[1]+dy}" text-anchor="${an}" opacity="${dim?.4:1}" font-weight="${k=='pr'||sel?600:400}" pointer-events="none">${n}</text>`}
+    }
+  }
+  let pairs='';
+  if(st.tc){const cn=L=>L%2==0?3*L-1:3*L-2;
+    for(let i=0;i+1<c;i++){const L=a+i;
+      if(!isP(cn(L))||!isP(cn(L+1)))continue;
+      const tw=L%2==0,q1=P(i,tw?'top':'right'),q2=P(i+1,tw?'right':'top'),bb=P(i,'base'),co=tw?'var(--tw)':'var(--co)';
+      pairs+=`<path d="M${q1[0]} ${q1[1]}L${q2[0]} ${q2[1]}" fill="none" stroke="${co}" stroke-width="2.5"${tw?'':' stroke-dasharray="6 4"'} pointer-events="none"/>`;
+      pairs+=`<circle cx="${bb[0]}" cy="${bb[1]}" r="${Math.max(6,Math.min(11,gap/2.2)).toFixed(1)}" fill="none" stroke="${co}" stroke-width="2" pointer-events="none"/>`}}
+  zpts.sort((a,b)=>a[0]-b[0]);
+  const zz=zpts.length>1?`<path d="${zpts.map((q,i)=>(i?'L':'M')+q[1][0]+' '+q[1][1]).join('')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4" opacity=".55" pointer-events="none"/>`:'';
+  svg.innerHTML=tri+lbl+zz+pairs+dots;
+}
+function li(x){const l=Math.log(x);let t=0.5772156649+Math.log(l),term,f=1;for(let k=1;k<200;k++){f*=k;term=l**k/(f*k);t+=term;if(term<1e-10*t)break}return t}
+function heightInfo(){
+  const a=st.start,b=a+st.count-1,cnL=L=>L%2==0?3*L-1:3*L-2;
+  let act=0,pred=0,n=0;for(let L=Math.max(a,2);L<=b;L++){n++;if(isP(cnL(L)))act++;pred+=3/Math.log(3*L)}
+  let tot=0;for(let L=2;L<=b;L++)if(isP(cnL(L)))tot++;
+  const est=li(3*b)-li(5),gap=Math.log(3*b)/3;
+  let tw=0,co=0,tp=0,cp=0;for(let L=Math.max(a,2);L<b;L++){if(isP(cnL(L))&&isP(cnL(L+1)))L%2==0?tw++:co++;L%2==0?tp+=7.9219/Math.log(3*L)**2:cp+=7.9219/Math.log(3*L)**2}
+  $('ht').innerHTML=`<h3>Primes and height</h3><dl>
+  <dt>This view</dt><dd>${act} of ${n} levels hold a prime (${n?Math.round(act/n*100):0}%)</dd>
+  <dt>Predicted</dt><dd>${pred.toFixed(1)} by adding 3 / ln(3L)</dd>
+  <dt>Up to L${b}</dt><dd>${tot} prime levels; li(3H) − li(5) gives ${est.toFixed(0)}</dd>
+  <dt>Gap near L${b}</dt><dd>about ${gap.toFixed(1)} levels between primes</dd>
+  <dt>Twin pairs</dt><dd>${tw} in view (even level, then the next); predicted ${tp.toFixed(1)} by 12C₂ / (ln 3L)²</dd>
+  <dt>Cousin pairs</dt><dd>${co} in view (odd level, then the next: 4 apart); predicted ${cp.toFixed(1)} by the same formula</dd></dl>
+  <p class="note">The chance that level L holds a prime falls like 3 / ln(3L). Two consecutive levels both hold primes about 0.88 times as often as the square of that, starting on an even level (twins) or an odd one (cousins) alike.</p>`;
+}
+function onZ(n){const p=st.hl;if(!p||n%p)return false;if(st.all)return true;return(n==p||n%6==1||n%6==5)&&(p>1||n==1||cand(n))}
+function zzInfo(){
+  const p=st.hl,el=$('zz');
+  if(!p){el.textContent='Pick a number to see its multiples on candidate vertices joined as a zigzag.';return}
+  if(st.all){
+    if(p==1){el.textContent='Every number in order: right, top, base on each level, then on to the next level.';return}
+    const dir=p%3==2?'top, right, base':'right, top, base';
+    el.textContent=`Every multiple of ${p} in order. They cycle ${dir}, climbing exactly ${p} levels per turn of three (steps of ${Math.floor(p/3)} or ${Math.ceil(p/3)} levels). Switch off "Show every multiple" to keep only the candidate zigzag.`;return}
+  if(p==1){el.textContent='The zigzag of 1 visits every candidate vertex, one level per step, alternating top and right.';return}
+  const Lp=lev(p),sh=2*Lp-1,lg=2*p-sh,per=2*p,b=(per+1-Lp)%per;
+  const ls=[...new Set([0,1,2,3].flatMap(m=>[Lp+per*m,b+per*m]))].sort((x,y)=>x-y).slice(0,7);
+  el.innerHTML=`The zigzag of ${p} starts at level ${Lp}. Its steps alternate ${lg} and ${sh} levels (together 2 × ${p} = ${per}), switching vertex each time. Every point after ${p} is composite.
+  <br><br>Its levels in closed form: <b>L = ${per}m + ${Lp}</b> and <b>L = ${per}m + ${b}</b> — ${ls.join(', ')}, … holding ${ls.map(L=>L%2==0?3*L-1:3*L-2).join(', ')}. Only the first, ${p} itself, is prime.`;
+}
+function twinS(n){
+  if(n<5||!isP(n))return'';const m=n%6==5?n+2:n%6==1?n-2:0;if(!m||!isP(m))return'';
+  const c=n%6==5?n+1:n-1,k=c/6;return`<dt>Twin</dt><dd>with ${m}: they straddle ${c}, the base of level ${2*k}</dd>`}
+function cousinS(n){
+  if(n<5||!isP(n))return'';const m=n%6==1?n+4:n%6==5?n-4:0;if(m<7||!isP(m))return'';
+  const lo=Math.min(n,m),c=lo+2;return`<dt>Cousin</dt><dd>with ${m}: they straddle ${c}, the base of level ${lev(c)}</dd>`}
+function detail(){
+  const n=st.sel,k=kind(n),L=lev(n),v=pos(n);
+  const what={pr:'<span class="pr">Prime</span>',fp:'<span class="fp">Composite candidate</span>',base:n==3?'<span class="pr">Prime</span>':'Multiple of 3',ev:n==1?'Neither prime nor composite':'Even'}[k];
+  $('det').innerHTML=`<h3>Selected vertex</h3><div class="big">${n}</div><dl>
+  <dt>Status</dt><dd>${what}</dd><dt>Level</dt><dd>L${L}, ${v} vertex</dd><dt>Form</dt><dd>${form(n)}</dd>
+  <dt>Factors</dt><dd>${n<2?'—':facS(n)}</dd>${twinS(n)}${cousinS(n)}<dt>Paper rule</dt><dd>${paper(n).says?'Prime':'Not prime'}${paper(n).says!=isP(n)?' <span class="fp">(wrong)</span>':''}</dd></dl>
+  <p class="note">Click or tab to any vertex.</p>`;
+}
+function paper(x){
+  const F=[x-1,x,x+1].find(y=>y%3==0),L=F/3,says=L%2==0?(x==F+1||x==F-1):x==F+2;
+  return{F,L,says};
+}
+function test(){
+  const s=st.x.replace(/[,\s_]/g,''),x=Number(s);
+  if(!/^\d+$/.test(s)||x<1||x>1e12){$('steps').innerHTML='';$('lvnote').textContent='';$('verd').innerHTML='<div class="bad">Enter a whole number from 1 to 1,000,000,000,000.</div>';return}
+  const{F,L,says}=paper(x),tr=isP(x),even=L%2==0;
+  const div=y=>y%3==0?`${fmt(y)} ÷ 3 = ${fmt(y/3)}`:`${fmt(y)} is not divisible by 3`;
+  $('steps').innerHTML=[`X + 1 = ${fmt(x+1)}, X − 1 = ${fmt(x-1)}`,div(x),div(x+1),div(x-1),
+    `Formula number ${fmt(F)}, level ${fmt(L)} (${even?'even':'odd'})`,
+    even?`Even level: prime if X = ${fmt(F)} ± 1 → ${says?'yes':'no'}`:`Odd level: prime if X = ${fmt(F)} + 2 → ${says?'yes':'no'}`].map(t=>`<li>${t}</li>`).join('');
+  $('lvnote').textContent=x>3&&lev(x)!=L?`On the pyramid drawing, ${fmt(x)} sits on level ${fmt(lev(x))}, not ${fmt(L)}: the test and the figures count levels differently.`:'';
+  const ok=says==tr;
+  $('verd').innerHTML=`<div class="${ok?'':'bad'}"><small>Paper rule</small><b>${says?'Prime':'Not prime'}</b><small>${ok?'Agrees':'Wrong'}</small></div>
+  <div><small>Actual</small><b class="${tr?'pr':''}">${tr?'Prime':x==1?'Not prime':'Composite'}</b><small>${x<2||tr?'&nbsp;':fmt(x)+' = '+facS(x).replace(/(\d{4,})/g,m=>fmt(+m))}</small></div>`;
+  if(x<=3*(400+29)){}
+}
+function stats(){
+  const N=st.lim,s=new Uint8Array(N+1);s[0]=s[1]=1;
+  for(let i=2;i*i<=N;i++)if(!s[i])for(let j=i*i;j<=N;j+=i)s[j]=1;
+  const buckets=[];for(let e=1;10**e<=N;e++)buckets.push([10**(e-1),10**e,0,0]);
+  const spf={5:0,7:0,11:0,13:0,o:0};let C=0,Pc=0,tw=0,co=0;
+  for(let n=5;n<=N;n++){if(!cand(n))continue;C++;const p=!s[n];if(p){Pc++;if(n%6==5&&n+2<=N&&!s[n+2])tw++;if(n%6==1&&n+4<=N&&!s[n+4])co++}
+    else{const f=[5,7,11,13].find(q=>n%q==0);f?spf[f]++:spf.o++}
+    const b=buckets.find(b=>n<b[1])||buckets[buckets.length-1];b[2]++;if(p)b[3]++}
+  const fpN=C-Pc;
+  $('figs').innerHTML=`<div><b>${(Pc/C*100).toFixed(1)}%</b>of candidates up to ${fmt(N)} are prime</div><div><b>${fmt(fpN)}</b>composites the rule calls prime</div><div><b>100%</b>of primes above 3 sit on candidates</div>`;
+  $('b1').innerHTML=buckets.filter(b=>b[2]).map(b=>{const r=b[3]/b[2]*100;return`<div class="bar"><span>${fmt(Math.max(b[0],5))}–${fmt(b[1])}</span><i style="width:${r}%"></i><span>${r.toFixed(0)}%</span></div>`}).join('');
+  const rows=[['Factor 5',spf[5]],['Factor 7',spf[7]],['Factor 11',spf[11]],['Factor 13',spf[13]],['Larger factor',spf.o]];
+  $('b2').innerHTML=rows.map(([t,v])=>{const r=fpN?v/fpN*100:0;return`<div class="bar"><span>${t}</span><i class="f" style="width:${r}%"></i><span>${r.toFixed(0)}%</span></div>`}).join('');
+  const m=2000,lo=2,h=(N-lo)/m;let I=0;
+  for(let i=0;i<=m;i++){const u=lo+i*h,w=i==0||i==m?1:(i%2?4:2);I+=w/Math.log(u)**2}
+  const hl=Math.round(2*0.6601618158*I*h/3);
+  $('tcfigs').innerHTML=`<div><b>${fmt(tw)}</b>twin pairs up to ${fmt(N)}</div><div><b>${fmt(co)}</b>cousin pairs</div><div><b>${fmt(hl)}</b>Hardy–Littlewood estimate for each</div>`;
+  $('twin').innerHTML=`A twin pair is 6k − 1 and 6k + 1: the top vertex of an even level and the right vertex of the next, straddling the base 6k. A cousin pair is 6k + 1 and 6k + 5: a right vertex and the top vertex of the next level, straddling the base 6k + 3. The two counts differ by ${(Math.abs(tw-co)/Math.max(tw,co)*100).toFixed(1)}% here. They share the same Hardy–Littlewood constant, because 4 has no odd prime factor, so the gap between them narrows as the limit grows.`;
+}
+function view(){
+  $('start').value=st.start;$('count').value=st.count;$('hl').value=st.hl;$('all').checked=!!st.all;$('tc').checked=!!st.tc;$('ktw').style.display=$('kco').style.display=st.tc?'':'none';$('lim').value=st.lim;$('tx').value=st.x;
+  $('startV').textContent=st.start;$('countV').textContent=st.count;draw();detail();zzInfo();heightInfo();save();
+}
+$('start').oninput=e=>{st.start=+e.target.value;view()};
+$('count').oninput=e=>{st.count=+e.target.value;view()};
+$('hl').onchange=e=>{st.hl=+e.target.value;view()};
+$('all').onchange=e=>{st.all=e.target.checked;view()};
+$('tc').onchange=e=>{st.tc=e.target.checked;view()};
+$('lim').onchange=e=>{st.lim=+e.target.value;save();stats()};
+const pick=n=>{st.sel=n;view()};
+svg.addEventListener('click',e=>{const n=e.target.dataset?.n;if(n)pick(+n)});
+svg.addEventListener('keydown',e=>{const n=e.target.dataset?.n;if(n&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(+n);svg.querySelector(`[data-n="${n}"]`)?.focus()}});
+const jumps=[['Start',1,25],['Figure 6: 31 to 45',11,5],['Around 25 and 35',7,6],['Around 1,000',330,12],['Zigzag of 5',1,0]];
+$('jumps').innerHTML=jumps.map((j,i)=>`<button type="button" class="alt" data-j="${i}">${j[0]}</button>`).join('');
+$('jumps').onclick=e=>{const j=jumps[e.target.dataset.j];if(!j)return;if(j[2]==0){st.start=1;st.count=24;st.hl=5;st.sel=25;view();return}st.start=j[1];st.count=Math.max(j[2]>=25?12:j[2],3);if(j[1]==1)st.count=12;st.sel=j[1]==1?25:j[1]==11?35:j[1]==7?25:1001;view()};
+const tc=['131','1223','35','25','49','91','7','3','3491','1000001'];
+$('tchips').innerHTML=tc.map(t=>`<button type="button" class="alt">${fmt(+t)}</button>`).join('');
+$('tchips').onclick=e=>{if(e.target.tagName!='BUTTON')return;st.x=e.target.textContent.replace(/,/g,'');$('tx').value=st.x;save();test();const n=+st.x;if(n<=3*(400+29)){st.start=Math.max(1,lev(n)-6);st.sel=n;view()}};
+$('tf').onsubmit=e=>{e.preventDefault();st.x=$('tx').value.trim();save();test();const n=+st.x.replace(/,/g,'');if(n>=1&&n<=3*(400+29)){st.start=Math.max(1,lev(n)-6);st.sel=n;view()}};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+view();test();stats();
+
+const U30=[1,7,11,13,17,19,23,29];
+const lev30=n=>Math.ceil(n/30);
+const rsvg=$('rsvg');
+const ang30=u=>(u/30)*2*Math.PI-Math.PI/2;
+function rdraw(){
+  const W=rsvg.clientWidth||600,H=Math.round(Math.min(Math.max(W*1.0,420),660));
+  rsvg.setAttribute('viewBox',`0 0 ${W} ${H}`);rsvg.setAttribute('height',H);
+  const cx=W/2,cy=H/2,R=Math.min(W,H)/2-40,R0=R*0.22;
+  const a=st.rstart,c=st.rcount,gap=(R-R0)/c;
+  const rad=i=>R0+(i+1)/c*(R-R0);
+  let g='',dots='';
+  for(const u of U30){const t=ang30(u),lx=cx+(R+24)*Math.cos(t),ly=cy+(R+24)*Math.sin(t);
+    g+=`<line x1="${(cx+R0*Math.cos(t)).toFixed(1)}" y1="${(cy+R0*Math.sin(t)).toFixed(1)}" x2="${(cx+(R+10)*Math.cos(t)).toFixed(1)}" y2="${(cy+(R+10)*Math.sin(t)).toFixed(1)}" stroke="var(--line)"/>`;
+    g+=`<text class="lv" x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle">${u}</text>`}
+  for(let i=0;i<c;i++)g+=`<circle cx="${cx}" cy="${cy}" r="${rad(i).toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${i==0?2:1}"/>`;
+  const showN=gap>=30,tl=ang30(26);
+  for(let i=0;i<c;i++){
+    const L=a+i,r=rad(i);
+    if(gap>=20||i%2==0||i==c-1)g+=`<text class="lv" x="${(cx+r*Math.cos(tl)).toFixed(1)}" y="${(cy+r*Math.sin(tl)-5).toFixed(1)}" text-anchor="middle">L${L}</text>`;
+    for(const u of U30){
+      const n=30*(L-1)+u;if(n<2)continue;
+      const t=ang30(u),x=cx+r*Math.cos(t),y=cy+r*Math.sin(t);
+      const pr=isP(n),hit=st.rp&&n%st.rp==0,dim=st.rp&&!hit,sel=n==st.rsel;
+      const rr=sel?8:Math.max(3.5,Math.min(6,gap/3.4));
+      if(hit)dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr+5}" fill="none" stroke="var(--ink)" stroke-width="2" pointer-events="none"/>`;
+      dots+=`<circle data-m="${n}" tabindex="0" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${pr?'var(--pr)':'var(--fp)'}" opacity="${dim?.25:1}" stroke="${sel?'var(--ink)':'none'}" stroke-width="2.5"><title>${n}</title></circle>`;
+      if(showN||sel){const ox=Math.cos(t)*(rr+11),oy=Math.sin(t)*(rr+11);
+        dots+=`<text x="${(x+ox).toFixed(1)}" y="${(y+oy+4).toFixed(1)}" text-anchor="middle" opacity="${dim?.35:1}" font-weight="${pr||sel?600:400}" pointer-events="none">${n}</text>`}
+    }
+  }
+  rsvg.innerHTML=g+dots;
+}
+function rinfo(){
+  const p=st.rp,el=$('rzz');
+  if(!p){el.textContent='Pick a prime to mark its multiples. They sit on 8 progressions, one per spoke, each repeating every p levels.';return}
+  const rows=U30.map(u=>({off:lev30(p*u),sp:(p*u)%30}));
+  const pairs=[0,1,2,3].map(i=>`${rows[i].off} + ${rows[7-i].off}`).join(', ');
+  el.innerHTML=`Multiples of ${p} on 8 progressions, period ${p} levels:<br><b>${rows.map(r=>`L = ${p}k + ${r.off}, spoke ${r.sp}`).join('<br>')}</b><br><br>The mirror pairs add up: ${pairs}, each ${p} + 1 = ${p+1}.`;
+}
+function rdetail(){
+  const n=st.rsel,L=lev30(n),u=(n-1)%30+1,pr=isP(n);
+  $('rdet').innerHTML=`<h3>Selected spoke</h3><div class="big">${fmt(n)}</div><dl>
+  <dt>Status</dt><dd>${pr?'<span class="pr">Prime</span>':'<span class="fp">Composite candidate</span>'}</dd>
+  <dt>Level</dt><dd>L${fmt(L)}, spoke ${u}</dd><dt>Form</dt><dd>30 \u00b7 ${fmt(L-1)} + ${u}</dd>
+  <dt>Factors</dt><dd>${facS(n)}</dd></dl>
+  <p class="note">On the triangle it sits at level ${fmt(lev(n))}, ${pos(n)} vertex.</p>`;
+}
+function rview(){
+  $('rstart').value=st.rstart;$('rcount').value=st.rcount;$('rp').value=st.rp;
+  $('rstartV').textContent=st.rstart;$('rcountV').textContent=st.rcount;
+  rdraw();rdetail();rinfo();save();
+}
+$('rstart').oninput=e=>{st.rstart=+e.target.value;rview()};
+$('rcount').oninput=e=>{st.rcount=+e.target.value;rview()};
+$('rp').onchange=e=>{st.rp=+e.target.value;rview()};
+rsvg.addEventListener('click',e=>{const n=e.target.dataset?.m;if(n){st.rsel=+n;rview()}});
+rsvg.addEventListener('keydown',e=>{const n=e.target.dataset?.m;if(n&&(e.key=='Enter'||e.key==' ')){e.preventDefault();st.rsel=+n;rview();rsvg.querySelector(`[data-m="${n}"]`)?.focus()}});
+new ResizeObserver(rdraw).observe(rsvg);
+rview();
+
+}
+</script>
+</body>
+</html>
