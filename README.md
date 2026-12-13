@@ -40,6 +40,39 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - recompute the statistics up to 1,000,000,
 - and switch to the mod-30 ring of 8 spokes.
 
+## How to cite
+
+If you use this work, in a paper, a talk, a blog post or software, please cite the author:
+
+> Soltan, Shaimaa (2026). *The step pyramid of primes: a geometric view of the 6k ± 1 structure.* Revised draft. https://github.com/shaimaasultan/The-step-pyramid-of-primes
+
+BibTeX:
+
+```bibtex
+@misc{soltan2026steppyramid,
+  author       = {Soltan, Shaimaa},
+  title        = {The step pyramid of primes: a geometric view of the $6k \pm 1$ structure},
+  year         = {2026},
+  note         = {Revised draft},
+  howpublished = {\url{https://github.com/shaimaasultan/The-step-pyramid-of-primes}}
+}
+```
+
+GitHub also reads [`CITATION.cff`](CITATION.cff), so the **Cite this repository** button in the sidebar gives the same citation in APA and BibTeX.
+
+## License
+
+**Attribution is required.** Both licenses below oblige anyone who uses this work to credit Shaimaa Soltan as its author.
+
+| What | License |
+| --- | --- |
+| The paper, its figures, the README and everything outside `explorer/` | [CC BY 4.0](LICENSE) |
+| The explorer source code in `explorer/` | [MIT](explorer/LICENSE) |
+
+Under **CC BY 4.0** you may share and adapt the paper for any purpose, including commercially, so long as you give appropriate credit, link to the license, and say whether you changed anything. Under the **MIT License** you may do as you like with the code provided the copyright notice travels with it. Creative Commons advises against applying its licenses to software, which is why the explorer carries a software license instead.
+
+Copyright © 2026 Shaimaa Soltan.
+
 ## Status
 
 The revised draft is a working paper, not a published one. Corrections are welcome.

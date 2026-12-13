@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "The step pyramid of primes: a geometric view of the 6k ± 1 structure"
+message: "If you use this work, please cite it as below."
+type: software
+authors:
+  - family-names: Soltan
+    given-names: Shaimaa
+abstract: >-
+  The positive integers are arranged on a step pyramid of nested triangles,
+  three numbers per level. The multiples of 3 fill one corner, and every prime
+  above 3 lands on one of the other two corners, alternating between them from
+  level to level. The paper proves this is exactly the classical fact that
+  every prime p > 3 has the form 6k ± 1, shows it is a constant-time filter
+  rather than a primality test, and measures the composite zigzags, the twin
+  and cousin pairs, the fall of the prime share with height, and the mod-30
+  wheel. An interactive explorer accompanies the paper.
+keywords:
+  - prime numbers
+  - 6k plus or minus 1
+  - wheel factorization
+  - visualization of primes
+  - twin primes
+  - sieve of Eratosthenes
+license: CC-BY-4.0
+repository-code: "https://github.com/shaimaasultan/The-step-pyramid-of-primes"
+version: "revised draft"
+date-released: "2026-12-12"
