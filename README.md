@@ -44,10 +44,11 @@ twin_coordinates(1)                                # the same pair in level, odd
 square_window(7, 11)                               # any two primes: evenly spaced only at gap 2
 window_interior_strikes(7, 11)                     # [9, 15]: 55 and 91, so not clean
 gap_residues(4)                                    # (1, 5): a cousin pair can be nothing else
+next_candidate_multiple(23)                        # 575 = 23 x 25, not 23 x 29
 candidate(9)                                       # 25
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10, 11 and 12 — twenty-two checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12 and 13 — twenty-three checks in a few seconds.
 
 ## The paper in short
 

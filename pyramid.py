@@ -31,7 +31,7 @@ __all__ = [
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
-    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues",
+    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -506,6 +506,28 @@ def window_interior_strikes(p: int, q: int) -> list[int]:
     return out
 
 
+def next_candidate_multiple(p: int) -> int:
+    """The first candidate multiple of p above p^2.  (Corollary 13)
+
+    p^2 + 2p when p = 5 (mod 6), p^2 + 4p when p = 1 (mod 6): in the
+    second case p + 2 = 3 (mod 6), so p(p + 2) is a base vertex and
+    strikes nothing.
+
+    p^2 + p is never a candidate for any p - it is p(p + 1) with p + 1
+    even - so the textbook "start at p^2, step by p" holds on the odd
+    line and nowhere else.  Among the numbers the step is 2p; on the
+    twin axis the period is p and in levels 2p, each as two alternating
+    steps (Theorem 2).
+
+    This counts p's own marks, struck or not, unlike first_new_marks(),
+    which counts marks no smaller prime has reached.  For p = 23 this
+    returns 575 = 23 x 25, which 5 struck long before.
+    """
+    if p % 6 not in (1, 5):
+        raise ValueError("p must be +/-1 mod 6")
+    return p * p + (2 * p if p % 6 == 5 else 4 * p)
+
+
 def gap_residues(d: int) -> tuple[int, int] | None:
     """Which residues mod 6 a pair of primes with gap d must have.
 
@@ -869,6 +891,20 @@ def verify(loud: bool = True) -> bool:
                 good &= (p % 6, q % 6) == want
     good &= both == {1, 5}                         # both arise when 6 | d
     check("Corollary 12: the gap mod 6 fixes the pair's residues", good)
+
+    # Corollary 13 - where p's next mark falls
+    good = True
+    for p in (n for n in range(5, 6000) if _is_prime(n) and n % 6 in (1, 5)):
+        good &= (p * p + p) % 6 not in (1, 5)          # p^2 + p: never a candidate
+        nxt = next_candidate_multiple(p)
+        good &= nxt % 6 in (1, 5)
+        good &= all(x % 6 not in (1, 5) for x in range(p * p + 2 * p, nxt, 2 * p))
+        for j in range(1, 15):                          # odd line: common difference p
+            good &= odd_index(p * (p + 2 * j)) == odd_index(p * p) + p * j
+        marks = [p * m for m in range(p, p + 60) if (p * m) % 6 in (1, 5)]
+        for a, c in zip(marks, marks[2:]):              # M period p, level period 2p
+            good &= _M(c) - _M(a) == p and level(c) - level(a) == 2 * p
+    check("Corollary 13: p's next mark, and the step in each coordinate", good)
 
     # Proposition 6
     good = True
