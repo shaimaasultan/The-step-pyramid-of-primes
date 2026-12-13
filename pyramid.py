@@ -343,6 +343,10 @@ def diagonal_is_new(p: int) -> bool:
     return _is_prime(p * p - 2)
 
 
+# --------------------------------------------------------------------------
+# Section 7 - the window between a twin pair's two squares
+# --------------------------------------------------------------------------
+
 def twin_square_window(t: int) -> dict[str, int]:
     """The window between the squares of the twin pair at index t.
 
