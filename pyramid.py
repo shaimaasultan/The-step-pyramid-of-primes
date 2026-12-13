@@ -31,7 +31,7 @@ __all__ = [
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
-    "twin_coordinates", "square_window", "window_interior_strikes",
+    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -506,6 +506,33 @@ def window_interior_strikes(p: int, q: int) -> list[int]:
     return out
 
 
+def gap_residues(d: int) -> tuple[int, int] | None:
+    """Which residues mod 6 a pair of primes with gap d must have.
+
+    Corollary 12.  Every gap between primes above 3 is even, and its
+    residue mod 6 fixes the pair's own residues:
+
+        d = 2 (mod 6)   p = 5, q = 1   twins among them
+        d = 4 (mod 6)   p = 1, q = 5   cousins among them
+        d = 0 (mod 6)   p = q          either residue; returns None
+
+    So a twin pair is always (6t - 1, 6t + 1) and a cousin pair always
+    (6t + 1, 6t + 5) - the gap decides, not a choice of notation.
+
+    This is a constraint on the FORM of a pair, not a claim that one
+    exists.  Whether every even d occurs as a prime gap, and infinitely
+    often, is de Polignac's conjecture; nothing here touches it.
+    """
+    if d <= 0 or d % 2:
+        raise ValueError("a gap between primes above 3 is positive and even")
+    r = d % 6
+    if r == 2:
+        return (5, 1)
+    if r == 4:
+        return (1, 5)
+    return None
+
+
 def _M(n: int) -> int:
     """The twin-axis position of n, which must be +/-1 mod 6."""
     if n % 6 == 1:
@@ -823,6 +850,25 @@ def verify(loud: bool = True) -> bool:
             good &= num == (4*(e*e - 1) if w["opposite_mod6"] else 4*e*e)
             good &= (w["M_span"] % 4, w["level_span"] % 8, w["odd_index_span"] % 12) == (0, 0, 0)
     check("the half-gap e = d/2, and spans divisible by 4, 8 and 12", good)
+
+    # Corollary 12 - the gap's residue fixes the pair's residues
+    good = True
+    big = [n for n in range(5, 30000) if _is_prime(n) and n % 6 in (1, 5)]
+    both = set()
+    for i, p in enumerate(big):
+        for q in big[i+1:]:
+            d = q - p
+            if d > 24:
+                break
+            good &= d % 2 == 0
+            want = gap_residues(d)
+            if want is None:                       # 6 | d: residues match
+                good &= p % 6 == q % 6
+                both.add(p % 6)
+            else:
+                good &= (p % 6, q % 6) == want
+    good &= both == {1, 5}                         # both arise when 6 | d
+    check("Corollary 12: the gap mod 6 fixes the pair's residues", good)
 
     # Proposition 6
     good = True
