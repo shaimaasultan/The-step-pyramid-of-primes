@@ -30,7 +30,7 @@ __all__ = [
     "odd_line_progression", "window_entry", "window_prime_levels",
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
-    "twin_by_forms", "diagonal", "diagonal_is_new",
+    "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -342,6 +342,31 @@ def diagonal_is_new(p: int) -> bool:
     return _is_prime(p * p - 2)
 
 
+def twin_square_window(t: int) -> dict[str, int]:
+    """The window between the squares of the twin pair at index t.
+
+    P2 = 6t - 1 and P1 = 6t + 1 = P2 + 2 share the index t, so by
+    Corollary 8 they share the parameter t as well - the same residue
+    against two different moduli, which is why their zigzags differ.
+    Proposition 14 places their three products evenly (step 2t):
+
+        P2*P2  at M = 6t^2 - 2t     an upper member, 6M + 1
+        P1*P2  at M = 6t^2          a LOWER member,  6M - 1
+        P1*P1  at M = 6t^2 + 2t     an upper member, 6M + 1
+
+    so the window is 4t wide in M, and inside it the only position the
+    index t strikes is the midpoint.  Everything else there is struck by
+    smaller indices alone, which makes the window one clean stage of the
+    sieve: a candidate between the squares with no factor below P2, other
+    than P1*P2, is prime.
+    """
+    lo, hi = 6 * t - 1, 6 * t + 1
+    return {"P2": lo, "P1": hi,
+            "D2": 6*t*t - 2*t, "mid": 6*t*t, "D1": 6*t*t + 2*t,
+            "width": 4 * t, "step": 2 * t,
+            "P2_squared": lo * lo, "product": lo * hi, "P1_squared": hi * hi}
+
+
 # --------------------------------------------------------------------------
 # Corollaries 6 and 7 - where a zigzag's new marks begin
 # --------------------------------------------------------------------------
@@ -558,6 +583,23 @@ def verify(loud: bool = True) -> bool:
                         for r, tr in smaller)
         good &= isnew == diagonal_is_new(p)      # (ii) iff p*p - 2 is prime
     check("Proposition 13: the diagonal law, both parts", good)
+
+    # Proposition 14
+    good = True
+    for t in range(1, 400):
+        lo, hi = 6*t - 1, 6*t + 1
+        if not (_is_prime(lo) and _is_prime(hi)):
+            continue
+        w = twin_square_window(t)
+        good &= w["D2"] == diagonal(lo) and w["D1"] == diagonal(hi)
+        good &= w["D1"] - w["D2"] == 4*t == (hi*hi - lo*lo) // 6
+        good &= w["product"] == 36*t*t - 1 == 6*w["mid"] - 1
+        good &= w["mid"] - w["D2"] == w["D1"] - w["mid"] == 2*t
+        for M in range(w["D2"] + 1, w["D1"]):     # only the midpoint, inside
+            struck = (6*M - 1) % lo == 0 or (6*M + 1) % lo == 0 \
+                  or (6*M - 1) % hi == 0 or (6*M + 1) % hi == 0
+            good &= struck == (M == w["mid"])
+    check("Proposition 14: the window between a twin pair's squares", good)
 
     # Proposition 6
     good = True
