@@ -37,11 +37,11 @@ header p{max-width:68ch;margin:0;font-size:17px}
 .figs div{font-size:14px}.figs b{display:block;font:600 clamp(26px,3.5vw,36px)/1.1 Inter,sans-serif}
 .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:28px;align-items:start}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
-#svg,#rsvg{width:100%;display:block;touch-action:manipulation}
-#svg text,#rsvg text{font:13px Inter,sans-serif;fill:var(--ink)}
-#svg .lv,#rsvg .lv{fill:var(--mut);font-size:13px}
-#svg circle,#rsvg circle{cursor:pointer}
-#svg circle:focus,#rsvg circle:focus{outline:none;stroke:var(--ink);stroke-width:3}
+#svg,#rsvg,#qsvg{width:100%;display:block;touch-action:manipulation}
+#svg text,#rsvg text,#qsvg text{font:13px Inter,sans-serif;fill:var(--ink)}
+#svg .lv,#rsvg .lv,#qsvg .lv{fill:var(--mut);font-size:13px}
+#svg circle,#rsvg circle,#qsvg circle{cursor:pointer}
+#svg circle:focus,#rsvg circle:focus,#qsvg circle:focus{outline:none;stroke:var(--ink);stroke-width:3}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:8px}
 .key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
 aside{display:grid;gap:18px}
@@ -154,6 +154,33 @@ p{max-width:70ch}
 </div></section>
 
 <section class="band sec"><div class="in">
+<h2>Between the squares of a twin pair</h2>
+<p>A twin pair is P<sub>2</sub> = 6t &minus; 1 and P<sub>1</sub> = 6t + 1 &mdash; the two candidates of a single index t, so both carry the same parameter t against two different moduli. That is why their zigzags differ while their squares stay tied together. Writing a position as M, so that the pair there is (6M &minus; 1, 6M + 1), the two squares and their product land at <b>6t<sup>2</sup> &minus; 2t</b>, <b>6t<sup>2</sup></b> and <b>6t<sup>2</sup> + 2t</b>: evenly spaced by 2t, in a window 4t wide. Inside it the pair strikes nothing but that midpoint, so the rest of the window is left to the primes below it.</p>
+<div class="main" style="margin-top:22px">
+<div>
+<svg id="qsvg" role="img" aria-label="The window between the two squares of a twin pair"></svg>
+<div class="key">
+<span style="--c:var(--pr)">A square of the pair</span>
+<span style="--c:var(--fp)">Their product</span>
+<span style="--c:var(--tw)">Twin pair</span>
+<span style="--c:var(--ev)">Struck by a smaller prime</span>
+</div>
+<div class="figs" id="qfigs"></div>
+<p class="note" id="qnote"></p>
+</div>
+<aside>
+<div class="box">
+<h3>Twin pair</h3>
+<label for="qt">Index t: <span id="qtV"></span></label>
+<input type="range" id="qt" min="0" max="11" value="0">
+<p class="note" id="qpair"></p>
+</div>
+<div class="box" id="qdet" aria-live="polite"></div>
+</aside>
+</div>
+</div></section>
+
+<section class="band sec"><div class="in">
 <h2>The mod-30 ring of 8 spokes</h2>
 <p>Building the same picture on 2 × 3 × 5 = 30 gives levels of 30 numbers, of which only 8 can hold a prime. Drawn as a ring, each level is a circle and the candidates are spokes at 1, 7, 11, 13, 17, 19, 23 and 29. Mirror pairs sit opposite each other across the vertical. Each prime now has 8 progressions, one per spoke, repeating every p levels instead of 2p.</p>
 <div class="main" style="margin-top:22px">
@@ -225,7 +252,7 @@ const kind=n=>n%3==0&&n!=3?'base':isP(n)?'pr':n==1?'ev':cand(n)?'fp':n%2==0?'ev'
 const col={pr:'var(--pr)',fp:'var(--fp)',base:'var(--base)',ev:'var(--ev)'};
 const form=n=>n%6==1?'6·'+(n-1)/6+' + 1':n%6==5?'6·'+(n+1)/6+' − 1':'—';
 
-let st={start:1,count:12,hl:0,sel:35,x:'35',lim:1000000,rstart:1,rcount:7,rp:0,rsel:49,tc:false};
+let st={start:1,count:12,hl:0,sel:35,x:'35',lim:1000000,rstart:1,rcount:7,rp:0,rsel:49,tc:false,qi:0,qm:6};
 try{Object.assign(st,JSON.parse(localStorage.getItem('pyr')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('pyr',JSON.stringify(st))}catch(e){}};
 
@@ -429,6 +456,56 @@ new ResizeObserver(rdraw).observe(rsvg);
 rview();
 
 // ---------- window sieve, entered by Corollary 5 ----------
+// ---- the window between the squares of a twin pair (Proposition 14) ----
+const qT=[];for(let t=1;t<=30;t++)if(isP(6*t-1)&&isP(6*t+1))qT.push(t);
+function qdraw(){
+  const t=qT[st.qi],P2=6*t-1,P1=6*t+1,D2=6*t*t-2*t,mid=6*t*t,D1=6*t*t+2*t,W=4*t;
+  const x0=74,x1=686,y=118,X=M=>x0+(M-D2)/W*(x1-x0);
+  let dots='',tw=0,cut=0;
+  for(let M=D2;M<=D1;M++){
+    const lo=6*M-1,hi=6*M+1,twin=isP(lo)&&isP(hi),big=M==D2||M==D1||M==mid;
+    if(!big){twin?tw++:cut++}
+    const c=(M==D2||M==D1)?'var(--pr)':M==mid?'var(--fp)':twin?'var(--tw)':'var(--ev)';
+    const r=big?8:twin?4.5:2.5;
+    if(M==st.qm)dots+=`<circle cx="${X(M)}" cy="${y}" r="${r+5}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    dots+=`<circle cx="${X(M)}" cy="${y}" r="${r}" fill="${c}" data-m="${M}" tabindex="0"><title>M ${fmt(M)}: ${fmt(lo)} and ${fmt(hi)}</title></circle>`;
+  }
+  const lab=(M,v,col)=>`<text x="${X(M)}" y="${y-22}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}">${fmt(v)}</text>`;
+  const sub=M=>`<text x="${X(M)}" y="${y+30}" text-anchor="middle" class="lv">M ${fmt(M)}</text>`;
+  const br=(a,b)=>{const xa=X(a),xb=X(b),yy=y+54;
+    return `<path d="M${xa} ${yy-6}L${xa} ${yy}L${xb} ${yy}L${xb} ${yy-6}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`+
+      `<text x="${(xa+xb)/2}" y="${yy+18}" text-anchor="middle" class="lv">2t = ${fmt(2*t)}</text>`};
+  $('qsvg').setAttribute('viewBox','0 0 760 210');
+  $('qsvg').innerHTML=
+    `<text x="24" y="32" font-size="14.5" font-weight="600">The window from ${fmt(P2*P2)} to ${fmt(P1*P1)} is ${fmt(W)} positions wide</text>`+
+    `<text x="24" y="54" class="lv">t = ${t}, so P\u2082 = 6t \u2212 1 = ${P2} and P\u2081 = 6t + 1 = ${P1}</text>`+
+    `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>`+dots+
+    lab(D2,P2*P2,'var(--pr)')+lab(mid,P2*P1,'var(--fp)')+lab(D1,P1*P1,'var(--pr)')+
+    sub(D2)+sub(mid)+sub(D1)+br(D2,mid)+br(mid,D1);
+  $('qtV').textContent=t;
+  $('qpair').innerHTML=`The pair is <b>${P2}</b> and <b>${P1}</b>. Their squares sit at M = 6t\u00b2 \u2212 2t = <b>${fmt(D2)}</b> and 6t\u00b2 + 2t = <b>${fmt(D1)}</b>, with the product ${P2} \u00d7 ${P1} = <b>${fmt(P2*P1)}</b> at M = 6t\u00b2 = <b>${fmt(mid)}</b>, exactly halfway.`;
+  $('qfigs').innerHTML=`<div><b>${fmt(W)}</b>positions wide, 4t</div>`+
+    `<div><b>${fmt(2*t)}</b>between each mark, 2t</div>`+
+    `<div><b>${fmt(tw)}</b>twin pairs strictly inside</div>`;
+  $('qnote').innerHTML=`Of the ${fmt(W-1)} positions strictly between the two squares, ${fmt(tw)} are twin pairs and ${fmt(cut)} are struck by primes below ${P2}. Exactly one of them, M = ${fmt(mid)}, is struck by the pair itself, and it is the midpoint. Click any dot to factor the pair sitting there.`;
+  qshow();
+}
+function qshow(){
+  const t=qT[st.qi],P2=6*t-1,P1=6*t+1,D2=6*t*t-2*t,mid=6*t*t,D1=6*t*t+2*t;
+  const M=st.qm,lo=6*M-1,hi=6*M+1;
+  const why=M==D2?`${P2}\u00b2, the lower end of the window`:M==D1?`${P1}\u00b2, the upper end`:
+    M==mid?`${P2} \u00d7 ${P1}, the midpoint and the only interior position the pair strikes`:
+    (isP(lo)&&isP(hi))?'a twin pair, left standing by every prime below '+P2:'struck by a prime below '+P2;
+  $('qdet').innerHTML=`<h3>M = ${fmt(M)}</h3><dl><dt>6M \u2212 1</dt><dd>${fmt(lo)} = ${facS(lo)}</dd>`+
+    `<dt>6M + 1</dt><dd>${fmt(hi)} = ${facS(hi)}</dd><dt>Role</dt><dd>${why}</dd></dl>`;
+}
+$('qt').max=qT.length-1;
+$('qt').oninput=e=>{st.qi=+e.target.value;st.qm=6*qT[st.qi]*qT[st.qi];qdraw()};
+$('qsvg').addEventListener('click',e=>{const m=e.target.dataset?.m;if(m){st.qm=+m;qdraw()}});
+$('qsvg').addEventListener('keydown',e=>{const m=e.target.dataset?.m;
+  if(m&&(e.key=='Enter'||e.key==' ')){e.preventDefault();st.qm=+m;qdraw();$('qsvg').querySelector(`[data-m="${m}"]`)?.focus()}});
+qdraw();
+
 const wlev=n=>Math.ceil(n/3), wcand=L=>L%2==0?3*L-1:3*L-2;
 function smallPrimes(lim){const s=new Uint8Array(lim+1).fill(1);s[0]=s[1]=0;
   for(let i=2;i*i<=lim;i++)if(s[i])for(let j=i*i;j<=lim;j+=i)s[j]=0;
