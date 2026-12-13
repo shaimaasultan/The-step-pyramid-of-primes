@@ -8,6 +8,7 @@ implements.  Run this file to verify those results, or use it as a library.
     python pyramid.py levels 1 20       the pyramid, levels 1 to 20
     python pyramid.py zigzag 5 60       the zigzag of 5 up to level 60
     python pyramid.py window 10**9 2000 sieve a window of 2,000 levels
+    python pyramid.py twins 1 200       twin pairs among levels 1 to 200
     python pyramid.py nextprime 9973    the next prime, two ways
 
 The pyramid places the positive integers three to a level, so level L holds
@@ -28,6 +29,7 @@ __all__ = [
     "zigzag_steps", "zigzag_levels", "zigzag_residues", "rotation",
     "odd_line_progression", "window_entry", "window_prime_levels",
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
+    "twin_parameter", "twin_levels", "cousin_levels",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -220,6 +222,73 @@ def window_prime_levels(A: int, B: int, no_prime_list: bool = False) -> list[int
 
 
 # --------------------------------------------------------------------------
+# Section 6 - twin and cousin pairs by level
+# --------------------------------------------------------------------------
+
+def twin_parameter(q: int) -> int:
+    """t with q = 6t - 1 or 6t + 1.  Equals floor(L_q / 2) (Proposition 11).
+
+    So the pyramid's own index for q, halved, is the parameter that governs
+    which twin pairs q destroys.  It is the nearest integer to q / 6.
+    """
+    if q % 6 == 5:
+        return (q + 1) // 6
+    if q % 6 == 1:
+        return (q - 1) // 6
+    raise ValueError("q must be +/-1 mod 6")
+
+
+def twin_levels(A: int, B: int, no_prime_list: bool = False) -> list[int]:
+    """Even levels L in [A, B] holding a twin pair (Proposition 11).
+
+    A twin pair occupies two consecutive levels, L even and L + 1, and is
+    (6M - 1, 6M + 1) for M = L / 2.  Level 2M carries a twin exactly when
+
+        M is not congruent to +/- t_q modulo q
+
+    for every prime 5 <= q <= sqrt(6M + 1), the single value M = t_q
+    excepted.  Two struck residues per generator, against one for a lone
+    prime, which is the Hardy-Littlewood factor (1 - 2/q).
+
+    The upper member of a pair found at L = B sits at level B + 1, just
+    past the window.  With no_prime_list, every q = +/-1 (mod 6) generates,
+    as in Proposition 10.
+    """
+    lo, hi = max((max(A, 2) + 1) // 2, 1), B // 2
+    if hi < lo:
+        return []
+    bound = isqrt(6 * hi + 1) + 1
+    if no_prime_list:
+        gens: Sequence[int] = [q for q in range(5, bound + 1) if q % 6 in (1, 5)]
+    else:
+        gens = [p for p in primes_upto(bound) if p >= 5]
+
+    dead = bytearray(hi - lo + 1)
+    for q in gens:
+        t = twin_parameter(q)
+        for r in (t % q, (-t) % q):
+            M = window_entry(lo, r, q)
+            while M <= hi:
+                if M != t:           # q itself is not a proper multiple
+                    dead[M - lo] = 1
+                M += q
+    return [2 * M for M in range(lo, hi + 1) if not dead[M - lo]]
+
+
+def cousin_levels(A: int, B: int) -> list[int]:
+    """Odd levels L in [A, B] holding a cousin pair (Proposition 4).
+
+    A cousin pair is (6M + 1, 6M + 5), the right vertex of an odd level and
+    the top of the next, straddling the base 6M + 3.
+    """
+    out = []
+    for L in range(A if A % 2 else A + 1, B + 1, 2):
+        if _is_prime(candidate(L)) and _is_prime(candidate(L + 1)):
+            out.append(L)
+    return out
+
+
+# --------------------------------------------------------------------------
 # Corollaries 6 and 7 - where a zigzag's new marks begin
 # --------------------------------------------------------------------------
 
@@ -379,6 +448,33 @@ def verify(loud: bool = True) -> bool:
         good &= next_prime_from_zigzag(p) == primes[i + 1] == next_prime(p)
     check("Corollaries 6 and 7: first new marks are p^2 then p*q", good)
 
+    # Proposition 11
+    good = True
+    for q in [x for x in primes if x >= 5][:2000]:
+        t = twin_parameter(q)
+        good &= t == level(q) // 2 and q in (6 * t - 1, 6 * t + 1)
+    check("Proposition 11: t_q = floor(L_q/2) and q = 6t +/- 1", good)
+
+    good = True
+    for A, B in ((2, 4_000), (40_000, 44_000), (400_000, 404_000)):
+        truth = [L for L in range(A + A % 2, B + 1, 2)
+                 if _is_prime(candidate(L)) and _is_prime(candidate(L + 1))]
+        good &= twin_levels(A, B) == truth
+        good &= twin_levels(A, B, no_prime_list=True) == truth
+    check("Proposition 11: twin levels by the +/-t_q rule, in a window", good)
+
+    good = True
+    gens = [x for x in primes if x >= 5]
+    for i, q in enumerate(gens[:120]):
+        t, first = twin_parameter(q), (q * q - 1) // 6
+        smaller = [(r, twin_parameter(r)) for r in gens[:i]]
+        for M in range(1, first):
+            if M != t and M % q in (t % q, (-t) % q):
+                # q strikes M, but some smaller generator must strike it too
+                good &= any(M != tr and M % r in (tr % r, (-tr) % r)
+                            for r, tr in smaller)
+    check("Corollary 6 for twins: q's first NEW strike is at M = (q^2 - 1)/6", good)
+
     # Proposition 6
     good = True
     for p in [q for q in primes if 7 <= q <= 300]:
@@ -465,6 +561,22 @@ def _cmd_window(a: int, count: int, no_list: bool) -> None:
     print("  first: " + ", ".join(f"L{L:,} -> {candidate(L):,}" for L in head))
 
 
+def _cmd_twins(a: int, count: int) -> None:
+    import time
+    b = a + count - 1
+    t0 = time.perf_counter()
+    levels = twin_levels(a, b)
+    dt = time.perf_counter() - t0
+    bound = isqrt(6 * (b // 2) + 1) + 1
+    print(f"levels {a:,} to {b:,}, candidates around {3*a:,}")
+    print(f"  {len(levels):,} twin pairs in {dt*1000:.0f} ms, "
+          f"{len([p for p in primes_upto(bound) if p >= 5]):,} generators")
+    print("  each pair sits on levels L and L+1, as (6M-1, 6M+1) with M = L/2")
+    for L in levels[:8]:
+        print(f"    L{L:,} and L{L+1:,}: {candidate(L):,} and {candidate(L+1):,}"
+              f"   M = {L//2:,}")
+
+
 def _cmd_nextprime(p: int) -> None:
     if not _is_prime(p):
         print(f"{p} is not prime")
@@ -491,6 +603,8 @@ def main(argv: list[str]) -> int:
         elif cmd == "window":
             _cmd_window(int(eval(args[0])), int(eval(args[1])),
                         "--no-prime-list" in args)
+        elif cmd == "twins":
+            _cmd_twins(int(eval(args[0])), int(eval(args[1])))
         elif cmd == "nextprime":
             _cmd_nextprime(int(eval(args[0])))
         else:
