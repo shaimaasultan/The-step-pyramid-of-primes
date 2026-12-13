@@ -41,10 +41,11 @@ twin_by_forms(200_000)                             # same twins, no modular arit
 diagonal(11), diagonal_is_new(11)                  # 20, False: 119 = 7 x 17
 twin_square_window(1)                              # 25, 35, 49 evenly spaced
 twin_coordinates(1)                                # the same pair in level, odd index and M
+square_window(7, 11)                               # any two primes: evenly spaced only at gap 2
 candidate(9)                                       # 25
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14 and 15, and Corollaries 5, 6, 7, 8, 9 and 10 — eighteen checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10 and 11 — nineteen checks in a few seconds.
 
 ## The paper in short
 

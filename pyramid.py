@@ -31,7 +31,7 @@ __all__ = [
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
-    "twin_coordinates",
+    "twin_coordinates", "square_window",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -419,6 +419,64 @@ def twin_coordinates(t: int) -> dict[str, object]:
     }
 
 
+def square_window(p: int, q: int) -> dict[str, object]:
+    """The window from p^2 to q^2 for any two primes p < q.
+
+    Proposition 16.  Write d = q - p.  Twins are the case d = 2, and
+    setting d = 2 here recovers every part of Proposition 14, which is
+    what makes that proposition a statement about twins rather than a
+    coincidence:
+
+        spans         d(p+q)/6 on M, d(p+q)/3 in levels, d(p+q)/2 on the
+                      odd line - always in the ratio 1 : 2 : 3, for every
+                      pair, twin or not
+        odd steps     pd/2 then qd/2; at d = 2 these are p and q
+        interiors     d/2 - 1 terms of p's progression strictly inside
+                      the lower half, the same count of q's in the upper;
+                      at d = 2 both are empty (Proposition 14(iv))
+        offset        pq sits below the midpoint on M by (d^2 - 4)/12 if
+                      p and q differ mod 6, else by d^2/12
+
+    Corollary 11: that offset is zero exactly when d = 2, so the even
+    spacing of the three products characterises twin pairs.  At d = 4 the
+    product already misses the midpoint by 1, and p strikes once inside
+    its own half-window, at p(p + 2); the clean window closes as soon as
+    the primes are more than two apart.
+
+    'offset' is returned as a pair (numerator, 12): it is a whole number
+    of positions only when 12 divides it, and the midpoint itself is a
+    half-integer whenever the span is odd.
+    """
+    if q <= p:
+        raise ValueError("need p < q")
+    if p % 6 not in (1, 5) or q % 6 not in (1, 5):
+        raise ValueError("p and q must be +/-1 mod 6")
+    d = q - p
+    opposite = p % 6 != q % 6
+    return {
+        "p": p, "q": q, "gap": d, "opposite_mod6": opposite,
+        "M": (_M(p*p), _M(p*q), _M(q*q)),
+        "levels": (level(p*p), level(p*q), level(q*q)),
+        "odd_indexes": (odd_index(p*p), odd_index(p*q), odd_index(q*q)),
+        "M_span": d * (p + q) // 6,
+        "level_span": d * (p + q) // 3,
+        "odd_index_span": d * (p + q) // 2,
+        "odd_index_steps": (p * d // 2, q * d // 2),
+        "interior_terms": (d // 2 - 1, d // 2 - 1),
+        "offset": ((d*d - 4) if opposite else d*d, 12),
+        "evenly_spaced": d == 2,
+    }
+
+
+def _M(n: int) -> int:
+    """The twin-axis position of n, which must be +/-1 mod 6."""
+    if n % 6 == 1:
+        return (n - 1) // 6
+    if n % 6 == 5:
+        return (n + 1) // 6
+    raise ValueError("n must be +/-1 mod 6")
+
+
 # --------------------------------------------------------------------------
 # Corollaries 6 and 7 - where a zigzag's new marks begin
 # --------------------------------------------------------------------------
@@ -672,6 +730,28 @@ def verify(loud: bool = True) -> bool:
         good &= (l1 - l0, l2 - l1) == (lo, hi)                # Corollary 10
         good &= l2 - l0 == lo + hi == 12*t
     check("Proposition 15 and Corollary 10: t in level and odd index", good)
+
+    # Proposition 16 and Corollary 11
+    good = True
+    small = [n for n in range(5, 4000) if _is_prime(n) and n % 6 in (1, 5)]
+    seen_zero = set()
+    for i, p in enumerate(small):
+        for q in small[i+1:]:
+            if q - p > 30:
+                break
+            d, w = q - p, square_window(p, q)
+            good &= w["M_span"] == _M(q*q) - _M(p*p) == d*(p+q)//6
+            good &= w["level_span"] == 2*w["M_span"] == level(q*q) - level(p*p)
+            good &= w["odd_index_span"] == 3*w["M_span"] == odd_index(q*q) - odd_index(p*p)
+            a, b, c = w["odd_indexes"]
+            good &= (b - a, c - b) == w["odd_index_steps"] == (p*d//2, q*d//2)
+            good &= ((b - a)//p - 1, (c - b)//q - 1) == w["interior_terms"]
+            num, den = w["offset"]                       # 12*(midpoint - M(pq))
+            good &= 6*(_M(p*p) + _M(q*q)) - den*_M(p*q) == num
+            if num == 0:
+                seen_zero.add(d)
+    good &= seen_zero == {2}                             # Corollary 11
+    check("Proposition 16 and Corollary 11: any two prime squares", good)
 
     # Proposition 6
     good = True
