@@ -37,6 +37,26 @@ shows the gap in the argument: its conclusion is about `p` and `q`, and
 both are hypotheses. Discharging them — producing a prime pair at a
 given even gap, above every bound — is the open problem.
 
+## Status: verified
+
+Builds clean against mathlib, Lean `v4.37.0-rc2`. **0 occurrences of
+`sorry`.** The axiom report for all eleven results is
+
+    [propext, Classical.choice, Quot.sound]
+
+Lean's own three axioms, and no `sorryAx`.
+
+Two negative tests confirm the checks actually bite:
+
+- changing one `#guard` to a wrong value (`level 25 = 10`) fails the
+  build with `did not evaluate to true`;
+- adding `theorem bogus : Polignac := by sorry` is immediately reported
+  as `declaration uses sorry`, and its axioms print as
+  `[propext, sorryAx]`.
+
+So the absence of `sorryAx` from the eleven real results is meaningful,
+not an artefact of nothing being checked.
+
 ## Building
 
 Needs the Lean toolchain (`elan`) and mathlib:
@@ -47,3 +67,9 @@ Needs the Lean toolchain (`elan`) and mathlib:
 
 `lake exe cache get` fetches prebuilt mathlib; without it the build
 compiles mathlib from source, which takes hours.
+
+The twelve `#guard` lines pin the definitions to the paper's own
+worked numbers: the `t = 1` row of the Section 7 table, where the pair
+(5, 7) gives 25, 35, 49 at twin-axis 4, 6, 8, levels 9, 12, 17 and odd
+indices 12, 17, 24 — spans 4, 8, 12 in ratio 1 : 2 : 3. They agree with
+`pyramid.py`.

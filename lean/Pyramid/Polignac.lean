@@ -201,6 +201,36 @@ The pyramid tells you what a pair must look like.  It does not tell you
 that one is there.
 -/
 
+/-! ## 8. The definitions agree with the paper's worked numbers
+
+`#guard` is checked by the kernel at compile time: a wrong value fails
+the build.  These are the `t = 1` row of the table in Section 7 — the
+twin pair (5, 7), its squares and their product. -/
+
+#guard level 25 = 9
+#guard level 35 = 12
+#guard level 49 = 17
+
+#guard oddIndex 25 = 12
+#guard oddIndex 35 = 17
+#guard oddIndex 49 = 24
+
+#guard twinAxis 25 = 4
+#guard twinAxis 35 = 6
+#guard twinAxis 49 = 8
+
+-- the spans: 4, 8 and 12, in ratio 1 : 2 : 3
+#guard twinAxis 49 - twinAxis 25 = 4
+#guard level 49 - level 25 = 8
+#guard oddIndex 49 - oddIndex 25 = 12
+
+-- and the pair itself, through Corollary 12
+example : (5 : ℕ) % 6 = 5 ∧ (5 + 2 : ℕ) % 6 = 1 :=
+  twin_form (by norm_num) (by norm_num) (by norm_num)
+
+example : (7 : ℕ) % 6 = 1 ∧ (7 + 4 : ℕ) % 6 = 5 :=
+  cousin_form (by norm_num) (by norm_num) (by norm_num)
+
 #print axioms prime_mod_six
 #print axioms gap_residues
 #print axioms twin_form
