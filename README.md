@@ -25,6 +25,7 @@ This is a **filter, not a primality test**. Up to 1,000,000 there are 333,332 ca
 - **Height.** The chance that level `L` holds a prime is about `3 / ln(3L)`, and the count of prime levels below height `H` tracks `li(3H) − li(5)` closely. Treating the zigzags as independent overshoots by `2e^(−γ) ≈ 1.123`, which is Mertens' third theorem.
 - **Twins and cousins.** Two consecutive prime levels are twin primes when the first level is even and cousin primes when it is odd. Up to 10,000,000 there are 58,979 of the first and 58,621 of the second.
 - **Waves.** Level `L` lies on the zigzag of `p` exactly when `cos(π(2L − 1) / 2p)` returns to its value at `Lₚ`, which gives the closed-form level progressions `L = 2pm + Lₚ` and `L = 2pm + (2p + 1 − Lₚ)`.
+- **The odd line.** Dropping the base vertices leaves the odd numbers, and there each prime's zigzag is a single arithmetic progression `ℓ = ℓₚ + pj` of step `p`. The pyramid's two branches of period `2p` are what survives deleting every third term, the multiples of `3p`. This is the setting of Sundaram's sieve.
 - **The mod-30 wheel.** The same construction on 2 × 3 × 5 gives levels of 30 numbers with 8 candidate spokes, raising the prime share among candidates to 29.4%.
 
 Every numerical claim in the paper was checked against an exact sieve; the ranges and counts are stated with the results.
