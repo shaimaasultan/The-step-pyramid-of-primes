@@ -32,8 +32,14 @@ on the other.
 | `offset_formula`, `evenly_spaced_iff_gap_two` | Proposition 16(iv), Corollary 11 |
 | `oddIndex_mark`, `sq_add_self_not_candidate` | **Corollary 13**(i), (ii) — step `p` on the odd line, `2p` among the numbers |
 | `next_candidate_multiple` | Corollary 13(iii) — `p²+2p` or `p²+4p` by residue |
-| `column_period`, `column_period_oddLine` | **Corollary 14** — periods `p`, `2p`, `3p`, no hypothesis on `m` |
+| `column_period` | **Corollary 14**(i), (ii) — periods `p` and `2p`; no hypothesis on `m` at all |
+| `column_period_oddLine` | Corollary 14(iii) — period `3p`; needs `pm > 0`, an `ℕ`-truncation artefact |
 | `twinPrimes_of_polignac` | twins is the `d = 2` case |
+
+The three periods of Corollary 14 are `p`, `2p`, `3p` — the same
+`1 : 2 : 3` as `span_ratio`, and for the same reason: `twinAxis`,
+`level` and `oddIndex` are floor divisions by 6, 3 and 2, so every
+quantity read in all three arrives in that ratio.
 
 `gap_residues` is the one that speaks to gaps directly, and reading it
 shows the gap in the argument: its conclusion is about `p` and `q`, and
