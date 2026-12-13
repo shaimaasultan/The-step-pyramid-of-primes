@@ -31,7 +31,7 @@ __all__ = [
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
-    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple",
+    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -506,6 +506,33 @@ def window_interior_strikes(p: int, q: int) -> list[int]:
     return out
 
 
+def column_period(p: int, m: int) -> dict[str, tuple[int, int, int]]:
+    """How far p's column advances when the cofactor steps by 6.
+    (Corollary 14)
+
+    p, 2p, 3p on the twin axis, in levels and on the odd line - the
+    ratio 1 : 2 : 3.  m need not be prime, a candidate, or coprime to
+    6: the coordinates are floor divisions by 6, 3 and 2, and 6p is an
+    exact multiple of each divisor.  That is why every quantity read in
+    all three arrives in this ratio, the spans of square_window() and
+    twin_coordinates() included.
+
+    Corollary 13(iv) follows: two of any six cofactors are coprime to
+    6, so each period carries two marks whose gaps sum to it - the long
+    and short steps of Theorem 2.  On the odd line the cofactor steps
+    by 2 instead, so 3p splits into three equal steps of p, one of the
+    three landing on a base vertex, which is Proposition 8.
+    """
+    a, b = p * m, p * (m + 6)
+    # the raw floors, not _M()/odd_index(), which guard for candidates:
+    # the point of the corollary is that it holds for every cofactor
+    tw = lambda n: (n + 1) // 6
+    out = {"twin_axis": (tw(a), tw(b), p), "level": (level(a), level(b), 2 * p)}
+    if a % 2:
+        out["odd_index"] = ((a - 1) // 2, (b - 1) // 2, 3 * p)
+    return out
+
+
 def next_candidate_multiple(p: int) -> int:
     """The first candidate multiple of p above p^2.  (Corollary 13)
 
@@ -905,6 +932,14 @@ def verify(loud: bool = True) -> bool:
         for a, c in zip(marks, marks[2:]):              # M period p, level period 2p
             good &= _M(c) - _M(a) == p and level(c) - level(a) == 2 * p
     check("Corollary 13: p's next mark, and the step in each coordinate", good)
+
+    # Corollary 14 - the period, for every cofactor, candidate or not
+    good = True
+    for p in (n for n in range(5, 4000) if _is_prime(n) and n % 6 in (1, 5)):
+        for m in range(1, 201):
+            for lo, hi, step in column_period(p, m).values():
+                good &= hi - lo == step
+    check("Corollary 14: the column period is p, 2p, 3p", good)
 
     # Proposition 6
     good = True

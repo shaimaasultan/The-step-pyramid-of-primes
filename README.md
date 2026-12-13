@@ -45,10 +45,11 @@ square_window(7, 11)                               # any two primes: evenly spac
 window_interior_strikes(7, 11)                     # [9, 15]: 55 and 91, so not clean
 gap_residues(4)                                    # (1, 5): a cousin pair can be nothing else
 next_candidate_multiple(23)                        # 575 = 23 x 25, not 23 x 29
+column_period(7, 9)                                # p, 2p, 3p - and 9 is not a candidate
 candidate(9)                                       # 25
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12 and 13 — twenty-three checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13 and 14 — twenty-four checks in a few seconds.
 
 ## The paper in short
 

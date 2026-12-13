@@ -203,14 +203,38 @@ theorem next_candidate_multiple (p : ℕ) (h : p % 6 = 1 ∨ p % 6 = 5) :
   have hsq : p * p % 6 = 1 := by rcases h with h | h <;> simp [Nat.mul_mod, h]
   refine ⟨hsq, ?_, ?_⟩ <;> omega
 
-/-- **Corollary 13(iv).**  On the twin axis the marks repeat with period
-`p`, and in levels with period `2p` — Theorem 2's zigzag, whose two
-alternating steps sum to exactly these. -/
-theorem mark_period (p m : ℕ) :
+/-- **Corollary 14.**  The period of `p`'s column, in all three
+coordinates at once: `p`, `2p`, `3p` — the ratio `1 : 2 : 3` again.
+
+No hypothesis at all: `m` need not be prime, need not be a candidate,
+need not be coprime to 6.  The reason is that the three coordinates are
+floor divisions by 6, 3 and 2, and adding `6p` to the numerator moves
+each by an exact multiple of its own divisor.  That is why *any*
+quantity read in all three comes out in the ratio `1 : 2 : 3` — the
+window spans of Proposition 16(i) and the twin spans of Proposition 15
+are the same phenomenon.
+
+Corollary 13(iv) follows: of any six consecutive cofactors exactly two
+are coprime to 6, so each period carries two marks and the two gaps
+between them sum to the period.  Those gaps are Theorem 2's long and
+short steps. -/
+theorem column_period (p m : ℕ) :
     twinAxis (p * (m + 6)) = twinAxis (p * m) + p ∧
     level (p * (m + 6)) = level (p * m) + 2 * p := by
   have hrw : p * (m + 6) = p * m + 6 * p := by ring
   unfold twinAxis level
+  rw [hrw]
+  omega
+
+/-- The odd line completes the ratio with period `3p`.  Unlike the other
+two this needs `pm > 0`, and only because `ℓ n = (n - 1)/2` truncates in
+`ℕ`: at `pm = 0` the left side is `3p - 1`.  An artefact of the natural
+numbers, not of the arithmetic — over `ℤ` the three read alike. -/
+theorem column_period_oddLine (p m : ℕ) (hp : 0 < p) (hm : 0 < m) :
+    oddIndex (p * (m + 6)) = oddIndex (p * m) + 3 * p := by
+  have hpos : 0 < p * m := Nat.mul_pos hp hm
+  have hrw : p * (m + 6) = p * m + 6 * p := by ring
+  unfold oddIndex
   rw [hrw]
   omega
 
@@ -282,6 +306,12 @@ twin pair (5, 7), its squares and their product. -/
 #guard oddIndex (5*7) = oddIndex (5*5) + 5      -- odd line: step exactly p
 #guard twinAxis (5*11) = twinAxis (5*5) + 5     -- twin axis: period p
 #guard level (5*11) = level (5*5) + 10          -- levels: period 2p
+#guard oddIndex (5*11) = oddIndex (5*5) + 15    -- odd line: period 3p
+
+-- Corollary 14 needs no hypothesis: m = 9 is not a candidate (9 = 3 mod 6)
+#guard twinAxis (7*15) = twinAxis (7*9) + 7
+#guard level (7*15) = level (7*9) + 14
+#guard oddIndex (7*15) = oddIndex (7*9) + 21
 
 -- and the pair itself, through Corollary 12
 example : (5 : ℕ) % 6 = 5 ∧ (5 + 2 : ℕ) % 6 = 1 :=
@@ -303,7 +333,8 @@ example : (7 : ℕ) % 6 = 1 ∧ (7 + 4 : ℕ) % 6 = 5 :=
 #print axioms oddIndex_mark
 #print axioms sq_add_self_not_candidate
 #print axioms next_candidate_multiple
-#print axioms mark_period
+#print axioms column_period
+#print axioms column_period_oddLine
 #print axioms twinPrimes_of_polignac
 
 end Pyramid
