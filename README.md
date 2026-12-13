@@ -40,10 +40,11 @@ twin_levels(10**12, 10**12 + 39999)                # 192 twin pairs, 126 ms
 twin_by_forms(200_000)                             # same twins, no modular arithmetic
 diagonal(11), diagonal_is_new(11)                  # 20, False: 119 = 7 x 17
 twin_square_window(1)                              # 25, 35, 49 evenly spaced
+twin_coordinates(1)                                # the same pair in level, odd index and M
 candidate(9)                                       # 25
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13 and 14, and Corollaries 5, 6, 7, 8 and 9 — seventeen checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14 and 15, and Corollaries 5, 6, 7, 8, 9 and 10 — eighteen checks in a few seconds.
 
 ## The paper in short
 

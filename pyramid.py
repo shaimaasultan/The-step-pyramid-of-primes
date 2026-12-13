@@ -31,6 +31,7 @@ __all__ = [
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
+    "twin_coordinates",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -367,6 +368,53 @@ def twin_square_window(t: int) -> dict[str, int]:
             "P2_squared": lo * lo, "product": lo * hi, "P1_squared": hi * hi}
 
 
+def twin_coordinates(t: int) -> dict[str, object]:
+    """Where the twin pair at index t sits, in each of three coordinates.
+
+    Proposition 15.  The pair P2 = 6t - 1 and P1 = 6t + 1 is one object
+    seen three ways:
+
+        level L        2t and 2t + 1     consecutive (Proposition 4)
+        odd index l    3t - 1 and 3t     consecutive
+        twin axis M    t                 a single position
+
+    so t = floor(L_p / 2) for either member (Corollary 8), and t = C + 1,
+    where C is the drift of Section 7.  Their three products spread out
+    differently in each:
+
+        M    6t^2 - 2t     6t^2        6t^2 + 2t     steps 2t,     2t
+        L    12t^2-4t+1    12t^2       12t^2+4t+1    steps 4t - 1, 4t + 1
+        l    18t^2 - 6t    18t^2 - 1   18t^2 + 6t    steps P2,     P1
+
+    The level steps are uneven because the two squares are 1 mod 6, and so
+    fall on right vertices of odd levels, while the product is -1 mod 6 and
+    falls on the top vertex of an even level: a window symmetric on the twin
+    axis is not symmetric in the pyramid.
+
+    On the odd line the two steps are the pair itself - Corollary 10, which
+    is Proposition 8 read backwards.  The odd line straightens each zigzag
+    to a single step p, so P2^2 -> P1P2 is one step of P2's progression and
+    P1P2 -> P1^2 one step of P1's.  That re-proves Proposition 14(iv) in a
+    line: consecutive terms of a progression have no term between them, so
+    the pair's only interior strike is the shared endpoint P1P2.
+    """
+    P2, P1 = 6 * t - 1, 6 * t + 1
+    return {
+        "P2": P2, "P1": P1,
+        "levels": (2 * t, 2 * t + 1),
+        "odd_indexes": (3 * t - 1, 3 * t),
+        "M": t,
+        "drift": t - 1,
+        "product_M": (6*t*t - 2*t, 6*t*t, 6*t*t + 2*t),
+        "product_levels": (12*t*t - 4*t + 1, 12*t*t, 12*t*t + 4*t + 1),
+        "product_odd_indexes": (18*t*t - 6*t, 18*t*t - 1, 18*t*t + 6*t),
+        "M_steps": (2 * t, 2 * t),
+        "level_steps": (4 * t - 1, 4 * t + 1),
+        "odd_index_steps": (P2, P1),
+        "M_span": 4 * t, "level_span": 8 * t, "odd_index_span": 12 * t,
+    }
+
+
 # --------------------------------------------------------------------------
 # Corollaries 6 and 7 - where a zigzag's new marks begin
 # --------------------------------------------------------------------------
@@ -600,6 +648,26 @@ def verify(loud: bool = True) -> bool:
                   or (6*M - 1) % hi == 0 or (6*M + 1) % hi == 0
             good &= struck == (M == w["mid"])
     check("Proposition 14: the window between a twin pair's squares", good)
+
+    # Proposition 15 and Corollary 10
+    good = True
+    for t in range(1, 400):
+        lo, hi = 6*t - 1, 6*t + 1
+        if not (_is_prime(lo) and _is_prime(hi)):
+            continue
+        c = twin_coordinates(t)
+        good &= c["levels"] == (level(lo), level(hi)) == (2*t, 2*t + 1)
+        good &= c["odd_indexes"] == (odd_index(lo), odd_index(hi)) == (3*t - 1, 3*t)
+        good &= twin_parameter(lo) == twin_parameter(hi) == t == drift(level(lo)) + 1
+        prods = (lo*lo, lo*hi, hi*hi)
+        good &= c["product_levels"] == tuple(level(n) for n in prods)
+        good &= c["product_odd_indexes"] == tuple(odd_index(n) for n in prods)
+        k0, k1, k2 = c["product_levels"]
+        good &= (k1 - k0, k2 - k1) == (4*t - 1, 4*t + 1)      # uneven in L
+        l0, l1, l2 = c["product_odd_indexes"]
+        good &= (l1 - l0, l2 - l1) == (lo, hi)                # Corollary 10
+        good &= l2 - l0 == lo + hi == 12*t
+    check("Proposition 15 and Corollary 10: t in level and odd index", good)
 
     # Proposition 6
     good = True
