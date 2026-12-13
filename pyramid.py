@@ -30,6 +30,7 @@ __all__ = [
     "odd_line_progression", "window_entry", "window_prime_levels",
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
+    "twin_by_forms", "diagonal", "diagonal_is_new",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -288,6 +289,59 @@ def cousin_levels(A: int, B: int) -> list[int]:
     return out
 
 
+def twin_by_forms(N: int) -> list[int]:
+    """Twin positions M <= N with no modular arithmetic (Proposition 12).
+
+    A product of two candidates is a candidate, and there are three such
+    products.  Expanding each gives a bilinear form:
+
+        (6i + 1)(6j + 1) = 6(6ij + i + j) + 1
+        (6i - 1)(6j - 1) = 6(6ij - i - j) + 1
+        (6i - 1)(6j + 1) = 6(6ij + i - j) - 1
+
+    So (6M - 1, 6M + 1) is a twin pair exactly when M is not a value of
+    F1 = 6ij + i + j, F2 = 6ij - i - j or F3 = 6ij + i - j for i, j >= 1.
+    The twin counterpart of Sundaram's sieve.
+    """
+    hit = bytearray(N + 1)
+    i = 1
+    while 6 * i * i - 2 * i <= N:
+        j = 1
+        while True:
+            vals = (6*i*j + i + j, 6*i*j - i - j, 6*i*j + i - j, 6*i*j - i + j)
+            if min(v for v in vals if v > 0) > N and j > i:
+                break
+            for v in vals:
+                if 1 <= v <= N:
+                    hit[v] = 1
+            j += 1
+            if 6 * i * j - i - j > N:
+                break
+        i += 1
+    return [M for M in range(1, N + 1) if not hit[M]]
+
+
+def diagonal(p: int) -> int:
+    """D = (p*p - 1)/6, where p's row of the forms meets the diagonal i = j.
+
+    There the cofactor equals p itself and the upper member is p squared.
+    Below D the cofactor is smaller than p, above it larger.
+    """
+    return (p * p - 1) // 6
+
+
+def diagonal_is_new(p: int) -> bool:
+    """Whether p's strike at its diagonal is one no smaller prime has made.
+
+    Proposition 13(ii): it is new exactly when p*p - 2 is prime.  The upper
+    member of the pair at D is p*p, which no smaller prime divides, so the
+    question falls entirely on the lower member p*p - 2.  True for 153 of
+    the first 667 primes, so the diagonal is where a new strike becomes
+    possible, not where one is guaranteed.
+    """
+    return _is_prime(p * p - 2)
+
+
 # --------------------------------------------------------------------------
 # Corollaries 6 and 7 - where a zigzag's new marks begin
 # --------------------------------------------------------------------------
@@ -473,7 +527,37 @@ def verify(loud: bool = True) -> bool:
                 # q strikes M, but some smaller generator must strike it too
                 good &= any(M != tr and M % r in (tr % r, (-tr) % r)
                             for r, tr in smaller)
-    check("Corollary 6 for twins: p's first NEW strike is at M = (p^2 - 1)/6", good)
+    check("Proposition 13(i): p adds nothing new below M = (p^2 - 1)/6", good)
+
+    # Propositions 12 and 13
+    N = 60_000
+    check("Proposition 12: three bilinear forms give exactly the twins",
+          twin_by_forms(N) == [L // 2 for L in twin_levels(2, 2 * N)])
+
+    good = True
+    for p in [x for x in primes if x >= 5][:300]:
+        t, e = twin_parameter(p), (1 if p % 6 == 1 else -1)
+        good &= diagonal(p) == t * (p + e) == 6*t*t + 2*t*e
+        good &= 6 * diagonal(p) + 1 == p * p
+        for j in range(1, 8):      # Corollary 9: the rows are progressions
+            # M = pj + t puts p(6j + 1) on one member, M = pj - t puts p(6j - 1)
+            good &= 6 * (p*j + t) + e == p * (6*j + 1)
+            good &= 6 * (p*j - t) - e == p * (6*j - 1)
+    check("Corollary 9: p's rows are the progressions M = pj +/- t", good)
+
+    good = True
+    gens = [x for x in primes if x >= 5]
+    for i, p in enumerate(gens[:80]):
+        t, D = twin_parameter(p), diagonal(p)
+        smaller = [(r, twin_parameter(r)) for r in gens[:i]]
+        for M in range(1, D):      # (i) nothing new below the diagonal
+            if M != t and M % p in (t % p, (-t) % p):
+                good &= any(M != tr and M % r in (tr % r, (-tr) % r)
+                            for r, tr in smaller)
+        isnew = not any(D != tr and D % r in (tr % r, (-tr) % r)
+                        for r, tr in smaller)
+        good &= isnew == diagonal_is_new(p)      # (ii) iff p*p - 2 is prime
+    check("Proposition 13: the diagonal law, both parts", good)
 
     # Proposition 6
     good = True

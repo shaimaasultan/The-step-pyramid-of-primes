@@ -37,10 +37,12 @@ window_prime_levels(10**9, 10**9 + 19999)          # 2,778 prime levels
 window_prime_levels(10**9, 10**9 + 19999, True)    # same, with no prime list
 list(zigzag_levels(5, 60))                         # 2, 9, 12, 19, 22, 29, ...
 twin_levels(10**12, 10**12 + 39999)                # 192 twin pairs, 126 ms
+twin_by_forms(200_000)                             # same twins, no modular arithmetic
+diagonal(11), diagonal_is_new(11)                  # 20, False: 119 = 7 x 17
 candidate(9)                                       # 25
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10 and 11, and Corollaries 5, 6, 7 and 8, in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12 and 13, and Corollaries 5, 6, 7, 8 and 9 — sixteen checks in a few seconds.
 
 ## The paper in short
 
@@ -51,7 +53,7 @@ This is a **filter, not a primality test**. Up to 1,000,000 there are 333,332 ca
 - **Composite zigzags.** The multiples of a prime `p` trace their own path across the candidate vertices, with level steps alternating between two fixed sizes `2p − 2Lₚ + 1` and `2Lₚ − 1` that sum to `2p`. Collecting the zigzags of all primes reproduces the sieve of Eratosthenes.
 - **Rotation of every multiple.** Including the multiples that miss the candidate vertices, the multiples of `p` cycle through the three corners, climbing exactly `p` levels per turn.
 - **Height.** The chance that level `L` holds a prime is about `3 / ln(3L)`, and the count of prime levels below height `H` tracks `li(3H) − li(5)` closely. Treating the zigzags as independent overshoots by `2e^(−γ) ≈ 1.123`, which is Mertens' third theorem.
-- **Twins and cousins.** Two consecutive prime levels are twin primes when the first level is even and cousin primes when it is odd. Up to 10,000,000 there are 58,979 of the first and 58,621 of the second. A twin needs two adjacent levels clear, which costs four residues mod 2p; parity halves them, leaving M ≢ ±⌊Lₚ/2⌋ (mod p) — the prime's own index decides which twins it destroys.
+- **Twins and cousins.** Two consecutive prime levels are twin primes when the first level is even and cousin primes when it is odd. Up to 10,000,000 there are 58,979 of the first and 58,621 of the second. A twin needs two adjacent levels clear, which costs four residues mod 2p; parity halves them, leaving M ≢ ±⌊Lₚ/2⌋ (mod p) — the prime's own index decides which twins it destroys. The same rule drops out of three bilinear forms with no modular arithmetic, the twin analogue of Sundaram's sieve; p's row meets the diagonal at (p²−1)/6, below which it adds nothing new, and at which its strike is new exactly when p²−2 is prime.
 - **Waves.** Level `L` lies on the zigzag of `p` exactly when `cos(π(2L − 1) / 2p)` returns to its value at `Lₚ`, which gives the closed-form level progressions `L = 2pm + Lₚ` and `L = 2pm + (2p + 1 − Lₚ)`.
 - **The odd line.** Dropping the base vertices leaves the odd numbers, and there each prime's zigzag is a single arithmetic progression `ℓ = ℓₚ + pj` of step `p`. The pyramid's two branches of period `2p` are what survives deleting every third term, the multiples of `3p`. This is the setting of Sundaram's sieve.
 - **Sieving a window.** Corollary 5 gives the first level of each prime's zigzag inside a band in closed form, `L = A + ((r − A) mod 2p)`, so any window can be sieved on its own without touching a level beneath it. A 200,000-level window costs 0.009 s at height 10⁶ and 0.083 s at 10¹¹. The prime list can be dropped altogether by running every odd `q ≡ ±1 (mod 6)` up to `√(3B)` as a generator, which gives the identical answer for a factor of about `ln(3B)/6` more work — so a band can be filtered from its two endpoints alone.
