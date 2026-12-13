@@ -11,8 +11,34 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 | [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 22 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
+| [`pyramid.py`](pyramid.py) | Reference implementation of every result, with a self-test |
 
 The explorer needs no build step and no network. Open `explorer/index.html` in any browser.
+
+## The code
+
+`pyramid.py` implements every numbered result in the paper and checks them. No dependencies, Python 3.9 or later.
+
+```
+python pyramid.py verify              check the paper's claims
+python pyramid.py levels 1 20         the pyramid, levels 1 to 20
+python pyramid.py zigzag 5 60         the zigzag of 5 up to level 60
+python pyramid.py window 10**9 20000  sieve a window of 20,000 levels
+python pyramid.py nextprime 9973      the next prime, two ways
+```
+
+As a library:
+
+```python
+from pyramid import window_prime_levels, zigzag_levels, candidate
+
+window_prime_levels(10**9, 10**9 + 19999)          # 2,778 prime levels
+window_prime_levels(10**9, 10**9 + 19999, True)    # same, with no prime list
+list(zigzag_levels(5, 60))                         # 2, 9, 12, 19, 22, 29, ...
+candidate(9)                                       # 25
+```
+
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9 and 10, and Corollaries 5, 6 and 7, in a few seconds.
 
 ## The paper in short
 

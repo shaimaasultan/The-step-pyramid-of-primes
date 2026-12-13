@@ -1,0 +1,507 @@
+"""The step pyramid of primes - a reference implementation.
+
+Companion code for "The step pyramid of primes: a geometric view of the
+6k +/- 1 structure" by Shaimaa Soltan.  Every function names the result it
+implements.  Run this file to verify those results, or use it as a library.
+
+    python pyramid.py verify            check the paper's claims
+    python pyramid.py levels 1 20       the pyramid, levels 1 to 20
+    python pyramid.py zigzag 5 60       the zigzag of 5 up to level 60
+    python pyramid.py window 10**9 2000 sieve a window of 2,000 levels
+    python pyramid.py nextprime 9973    the next prime, two ways
+
+The pyramid places the positive integers three to a level, so level L holds
+3L-2, 3L-1 and 3L.  Multiples of 3 fill the base vertex; every prime above 3
+sits on one of the other two, alternating between them level by level.
+
+MIT License.  Copyright (c) 2026 Shaimaa Soltan.
+"""
+from __future__ import annotations
+
+import sys
+from math import isqrt
+from typing import Iterator, Sequence
+
+__all__ = [
+    "level", "vertex", "e_of", "candidate", "is_candidate",
+    "odd_index", "level_to_odd_index", "odd_index_to_level", "drift",
+    "zigzag_steps", "zigzag_levels", "zigzag_residues", "rotation",
+    "odd_line_progression", "window_entry", "window_prime_levels",
+    "first_new_marks", "next_prime_from_zigzag", "next_prime",
+    "mod30_progressions", "primes_upto",
+]
+
+# --------------------------------------------------------------------------
+# Section 2 - the pyramid
+# --------------------------------------------------------------------------
+
+def level(n: int) -> int:
+    """The level holding n.  L(n) = ceil(n/3)."""
+    if n < 1:
+        raise ValueError("n must be positive")
+    return -(-n // 3)
+
+
+def vertex(n: int) -> str:
+    """Which vertex n sits on: 'base', 'right' or 'top' (Proposition 1)."""
+    return ("base", "right", "top")[n % 3]
+
+
+def e_of(L: int) -> int:
+    """1 on an even level, 2 on an odd one.  The candidate is 3L - e."""
+    return 1 if L % 2 == 0 else 2
+
+
+def candidate(L: int) -> int:
+    """The candidate vertex of level L: top if L is even, right if odd.
+
+    Theorem 1: every prime above 3 sits on a candidate vertex.
+    """
+    return 3 * L - e_of(L)
+
+
+def is_candidate(n: int) -> bool:
+    """Whether n occupies a candidate vertex, i.e. n = +/-1 (mod 6)."""
+    return n % 6 in (1, 5)
+
+
+# --------------------------------------------------------------------------
+# Section 7 - the odd line
+# --------------------------------------------------------------------------
+
+def odd_index(n: int) -> int:
+    """The position of odd n among 1, 3, 5, 7, ... counted from 0."""
+    if n % 2 == 0:
+        raise ValueError("odd_index is defined for odd n")
+    return (n - 1) // 2
+
+
+def level_to_odd_index(L: int) -> int:
+    """Odd index of the candidate of level L (Proposition 7).
+
+    l = (3L - e - 1) / 2, so l = (3L-2)/2 on an even level and 3(L-1)/2 on
+    an odd one.
+    """
+    return (3 * L - e_of(L) - 1) // 2
+
+
+def odd_index_to_level(l: int) -> int:
+    """Inverse of level_to_odd_index: L = ceil((2l + 1) / 3)."""
+    return -(-(2 * l + 1) // 3)
+
+
+def drift(L: int) -> int:
+    """C = l - L, the gap between the two indexes.  C = floor(L/2) - 1.
+
+    It depends only on the level, gaining 1 every two levels, and says
+    nothing about what sits there.
+    """
+    return L // 2 - 1
+
+
+# --------------------------------------------------------------------------
+# Section 6 - the composite zigzags
+# --------------------------------------------------------------------------
+
+def zigzag_steps(p: int) -> tuple[int, int]:
+    """The two level steps of the zigzag of p, long first (Theorem 2).
+
+    long = 2p - 2Lp + 1, short = 2Lp - 1, and they sum to 2p.
+    """
+    Lp = level(p)
+    return 2 * p - 2 * Lp + 1, 2 * Lp - 1
+
+
+def zigzag_residues(p: int) -> tuple[int, int]:
+    """The two residues of the zigzag of p modulo 2p (Corollaries 1 and 5).
+
+    The zigzag levels are L = Lp and L = 2p + 1 - Lp, each modulo 2p.
+    """
+    Lp, per = level(p), 2 * p
+    return Lp % per, (per + 1 - Lp) % per
+
+
+def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
+    """Levels in [start, limit] whose candidate is a multiple of p.
+
+    Corollary 5 in closed form, entered by Proposition 9 so that nothing
+    below `start` is visited.  Yielded in ascending order, the two branches
+    interleaving in the long and short steps of Theorem 2.
+    """
+    per = 2 * p
+    nxt = sorted(window_entry(start, r, per) for r in zigzag_residues(p))
+    while nxt[0] <= limit:
+        yield nxt[0]
+        nxt[0] += per
+        nxt.sort()
+
+
+def rotation(p: int, turns: int = 1) -> list[tuple[int, int, str]]:
+    """Every multiple of p, candidate or not, as (multiple, level, vertex).
+
+    Proposition 3: the multiples cycle through the three vertices, climbing
+    exactly p levels per turn.
+    """
+    out = []
+    for m in range(1, 3 * turns + 1):
+        n = p * m
+        out.append((n, level(n), vertex(n)))
+    return out
+
+
+def odd_line_progression(p: int, count: int) -> list[int]:
+    """Odd indexes of the odd multiples of p (Proposition 8).
+
+    On the odd line the zigzag straightens into one progression of step p:
+    l = lp + p*j, where lp = (p-1)/2.  The term at index j is a multiple of
+    3 exactly when j = 1 (mod 3), whatever p is; dropping those and mapping
+    back by odd_index_to_level recovers the two pyramid progressions.
+    """
+    lp = (p - 1) // 2
+    return [lp + p * j for j in range(count)]
+
+
+# --------------------------------------------------------------------------
+# Section 7 - sieving a window
+# --------------------------------------------------------------------------
+
+def window_entry(A: int, r: int, period: int) -> int:
+    """First level at or above A congruent to r modulo `period`.
+
+    Proposition 9: L = A + ((r - A) mod period).  One division puts you
+    inside the window without walking up to it.
+    """
+    return A + (r - A) % period
+
+
+def primes_upto(limit: int) -> list[int]:
+    """The primes up to `limit`, by a plain sieve."""
+    if limit < 2:
+        return []
+    sieve = bytearray([1]) * (limit + 1)
+    sieve[0:2] = b"\x00\x00"
+    for i in range(2, isqrt(limit) + 1):
+        if sieve[i]:
+            sieve[i * i :: i] = bytearray(len(range(i * i, limit + 1, i)))
+    return [i for i in range(2, limit + 1) if sieve[i]]
+
+
+def window_prime_levels(A: int, B: int, no_prime_list: bool = False) -> list[int]:
+    """Levels in [A, B] whose candidate is prime.
+
+    Nothing below A is visited and the memory used is proportional to
+    B - A, not to B.  Levels 1 and below are skipped, and 2 and 3 never
+    appear: they sit off the candidate vertices.
+
+    With no_prime_list, Proposition 10 is used instead - every q = +/-1
+    (mod 6) up to sqrt(3B) acts as a generator, prime or not.  Same answer,
+    about ln(3B)/6 times the work, and no prime list is needed at all.
+    """
+    if A < 1 or B < A:
+        raise ValueError("need 1 <= A <= B")
+    A = max(A, 2)
+    bound = isqrt(3 * B) + 1
+    if no_prime_list:
+        gens: Sequence[int] = [q for q in range(5, bound + 1) if q % 6 in (1, 5)]
+    else:
+        gens = [p for p in primes_upto(bound) if p >= 5]
+
+    width = B - A + 1
+    composite = bytearray(width)
+    for q in gens:
+        Lq, per = level(q), 2 * q
+        for r in zigzag_residues(q):
+            L = window_entry(A, r, per)
+            while L <= B:
+                if L != Lq:          # q is not a proper multiple of itself
+                    composite[L - A] = 1
+                L += per
+    return [A + i for i in range(width) if not composite[i]]
+
+
+# --------------------------------------------------------------------------
+# Corollaries 6 and 7 - where a zigzag's new marks begin
+# --------------------------------------------------------------------------
+
+def first_new_marks(p: int, count: int = 5) -> list[int]:
+    """Multiples of p not already struck by the zigzag of a smaller prime.
+
+    Corollary 6: the first is p*p and the second is p*q, where q is the
+    next prime after p.
+    """
+    out, m = [], p
+    while len(out) < count:
+        if _lpf_at_least(m, p):
+            out.append(p * m)
+        m += 1
+    return out
+
+
+def _lpf_at_least(m: int, p: int) -> bool:
+    """Whether m > 1 has no prime factor below p."""
+    if m < 2:
+        return False
+    d = 2
+    while d * d <= m:
+        if d >= p:
+            return True          # no factor below p was found
+        if m % d == 0:
+            return False
+        d += 1
+    return m >= p                # m is prime, so its least factor is m
+
+
+def next_prime_from_zigzag(p: int) -> int:
+    """The next prime after p, read out of p's own zigzag (Corollary 7).
+
+    Exact, but inverted as a method: finding the second new mark needs every
+    prime below p, and the window it points at is p times wider than needed.
+    Use next_prime instead.
+    """
+    return first_new_marks(p, 2)[1] // p
+
+
+def next_prime(p: int) -> int:
+    """The next prime after p, the cheap way.
+
+    Bertrand's postulate puts it below 2p, so the band [p+1, 2p] settles it
+    with only the primes up to sqrt(2p).
+    """
+    small = primes_upto(isqrt(2 * p) + 1)
+    n = p + 1
+    while True:
+        if all(n % s for s in small) and n > 1:
+            return n
+        n += 1
+
+
+# --------------------------------------------------------------------------
+# Section 8 - the mod-30 pyramid
+# --------------------------------------------------------------------------
+
+SPOKES = (1, 7, 11, 13, 17, 19, 23, 29)
+
+
+def mod30_progressions(p: int) -> list[tuple[int, int, int]]:
+    """The 8 progressions of p on the mod-30 pyramid (Proposition 6).
+
+    Returns (spoke, offset, period) with L = p*k + offset on spoke
+    (p*u) mod 30.  The mirror rule gives offset(u) + offset(30-u) = p + 1,
+    so four offsets determine all eight.
+    """
+    if p < 7:
+        raise ValueError("p must be at least 7")
+    out = []
+    for u in SPOKES:
+        offset = -(-(p * u) // 30)        # ceil(p*u / 30)
+        out.append(((p * u) % 30, offset, p))
+    return out
+
+
+# --------------------------------------------------------------------------
+# verification
+# --------------------------------------------------------------------------
+
+def verify(loud: bool = True) -> bool:
+    """Check the paper's claims at sizes that run in a few seconds."""
+    ok = True
+
+    def check(name: str, condition: bool) -> None:
+        nonlocal ok
+        ok &= condition
+        if loud:
+            print(f"  {'pass' if condition else 'FAIL'}  {name}")
+
+    if loud:
+        print("verifying the step pyramid of primes")
+
+    # Theorem 1 and its converse
+    primes = primes_upto(200_000)
+    check("Theorem 1: every prime above 3 is on a candidate vertex",
+          all(is_candidate(p) for p in primes if p > 3))
+    check("the converse fails: 25, 35 and 49 are candidates but composite",
+          all(is_candidate(n) for n in (25, 35, 49)))
+
+    # Proposition 7 and the drift
+    check("Proposition 7: level <-> odd index, both ways, to 100,000",
+          all(odd_index_to_level(level_to_odd_index(L)) == L
+              and level_to_odd_index(L) == odd_index(candidate(L))
+              for L in range(1, 100_001)))
+    check("drift C = floor(L/2) - 1 to 100,000",
+          all(level_to_odd_index(L) - L == drift(L) for L in range(1, 100_001)))
+
+    # Theorem 2 and Corollary 5
+    good = True
+    for p in primes[2:60]:
+        lo, sh = zigzag_steps(p)
+        good &= lo + sh == 2 * p
+        levels = list(zigzag_levels(p, 40 * p))
+        good &= all(candidate(L) % p == 0 for L in levels)
+        truth = [L for L in range(1, 40 * p + 1) if candidate(L) % p == 0]
+        good &= levels == sorted(levels) and set(levels) == set(truth)
+    check("Theorem 2 and Corollary 5: zigzag levels are exactly the multiples", good)
+
+    # Proposition 3
+    good = True
+    for p in primes[2:40]:
+        seq = [v for _, _, v in rotation(p, 4)]
+        good &= seq[:3] in (["top", "right", "base"], ["right", "top", "base"])
+        good &= seq[:3] * 4 == seq
+    check("Proposition 3: multiples cycle through the three vertices", good)
+
+    # Proposition 8
+    good = True
+    for p in primes[2:40]:
+        prog = odd_line_progression(p, 60)
+        good &= all(2 * l + 1 == p * (2 * j + 1) for j, l in enumerate(prog))
+        good &= all(((p * (2 * j + 1)) % 3 == 0) == (j % 3 == 1) for j in range(60))
+        kept = sorted({odd_index_to_level(l)
+                       for j, l in enumerate(prog) if j % 3 != 1})
+        good &= kept == sorted(set(zigzag_levels(p, max(kept))))
+    check("Proposition 8: the odd line straightens the zigzag", good)
+
+    # Propositions 9 and 10
+    good = True
+    for A, B in ((2, 3_000), (50_000, 53_000), (1_000_000, 1_003_000)):
+        truth = [L for L in range(max(A, 2), B + 1)
+                 if _is_prime(candidate(L))]
+        good &= window_prime_levels(A, B) == truth
+        good &= window_prime_levels(A, B, no_prime_list=True) == truth
+    check("Propositions 9 and 10: window sieve, with and without a prime list",
+          good)
+
+    # Corollaries 6 and 7
+    good = True
+    for i, p in enumerate(primes[2:40], start=2):
+        marks = first_new_marks(p, 2)
+        good &= marks[0] == p * p
+        good &= marks[1] == p * primes[i + 1]
+        good &= next_prime_from_zigzag(p) == primes[i + 1] == next_prime(p)
+    check("Corollaries 6 and 7: first new marks are p^2 then p*q", good)
+
+    # Proposition 6
+    good = True
+    for p in [q for q in primes if 7 <= q <= 300]:
+        progs = mod30_progressions(p)
+        by_u = {u: off for u, (_, off, _) in zip(SPOKES, progs)}
+        good &= all(by_u[u] + by_u[30 - u] == p + 1 for u in SPOKES if 30 - u in by_u)
+        for u, (spoke, offset, period) in zip(SPOKES, progs):
+            for k in range(4):
+                L = period * k + offset
+                lo, hi = 30 * (L - 1) + 1, 30 * L
+                good &= any(n % 30 == spoke and n % p == 0 for n in range(lo, hi + 1))
+    check("Proposition 6 and the mod-30 mirror rule", good)
+
+    if loud:
+        print("all checks passed" if ok else "SOME CHECKS FAILED")
+    return bool(ok)
+
+
+def _is_prime(n: int) -> bool:
+    if n < 2:
+        return False
+    for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        if n % p == 0:
+            return n == p
+    d, r = n - 1, 0
+    while d % 2 == 0:
+        d //= 2
+        r += 1
+    for a in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        x = pow(a, d, n)
+        if x in (1, n - 1):
+            continue
+        for _ in range(r - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+# --------------------------------------------------------------------------
+# command line
+# --------------------------------------------------------------------------
+
+def _cmd_levels(a: int, b: int) -> None:
+    print(f"{'L':>8} {'base':>12} {'right':>12} {'top':>12} "
+          f"{'candidate':>12} {'prime':>6} {'odd idx':>8} {'C':>6}")
+    for L in range(a, b + 1):
+        c = candidate(L)
+        print(f"{L:8d} {3*L:12d} {3*L-2:12d} {3*L-1:12d} {c:12d} "
+              f"{'yes' if _is_prime(c) else '':>6} "
+              f"{level_to_odd_index(L):8d} {drift(L):6d}")
+
+
+def _cmd_zigzag(p: int, limit: int) -> None:
+    lo, sh = zigzag_steps(p)
+    r1, r2 = zigzag_residues(p)
+    print(f"zigzag of {p}:  L_p = {level(p)}, steps {lo} and {sh} (sum {lo+sh} = 2p)")
+    print(f"  closed form: L = {2*p}m + {r1}  and  L = {2*p}m + {r2}")
+    print(f"  odd line   : l = {p}j + {(p-1)//2}   (one progression, step p)")
+    levels = list(zigzag_levels(p, limit))
+    print(f"  levels     : {', '.join(map(str, levels))}")
+    print(f"  holding    : {', '.join(str(candidate(L)) for L in levels)}")
+    marks = first_new_marks(p, 3)
+    print(f"  first new marks: {marks[0]} = p^2, then {marks[1]} = p x {marks[1]//p}")
+
+
+def _cmd_window(a: int, count: int, no_list: bool) -> None:
+    import time
+    b = a + count - 1
+    t0 = time.perf_counter()
+    levels = window_prime_levels(a, b, no_prime_list=no_list)
+    dt = time.perf_counter() - t0
+    bound = isqrt(3 * b) + 1
+    gens = (len([q for q in range(5, bound + 1) if q % 6 in (1, 5)])
+            if no_list else len([p for p in primes_upto(bound) if p >= 5]))
+    print(f"levels {a:,} to {b:,}, candidates around {3*a:,}")
+    print(f"  {len(levels):,} prime levels in {dt*1000:.0f} ms")
+    print(f"  {gens:,} generators up to sqrt(3B) = {bound:,}"
+          f"{' (no prime list)' if no_list else ''}")
+    print(f"  memory {count:,} bytes, not {3*b:,}")
+    head = levels[:10]
+    print("  first: " + ", ".join(f"L{L:,} -> {candidate(L):,}" for L in head))
+
+
+def _cmd_nextprime(p: int) -> None:
+    if not _is_prime(p):
+        print(f"{p} is not prime")
+        return
+    print(f"next prime after {p}:")
+    print(f"  from the zigzag (Corollary 7): {next_prime_from_zigzag(p)}"
+          f"   needs every prime below {p}, window at {p*p:,}")
+    print(f"  from the band [p+1, 2p]      : {next_prime(p)}"
+          f"   needs {len(primes_upto(isqrt(2*p)+1))} primes, window of width {p:,}")
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        print(__doc__)
+        return 0
+    cmd, args = argv[1], argv[2:]
+    try:
+        if cmd == "verify":
+            return 0 if verify() else 1
+        if cmd == "levels":
+            _cmd_levels(int(eval(args[0])), int(eval(args[1])))
+        elif cmd == "zigzag":
+            _cmd_zigzag(int(eval(args[0])), int(eval(args[1])))
+        elif cmd == "window":
+            _cmd_window(int(eval(args[0])), int(eval(args[1])),
+                        "--no-prime-list" in args)
+        elif cmd == "nextprime":
+            _cmd_nextprime(int(eval(args[0])))
+        else:
+            print(__doc__)
+            return 2
+    except (IndexError, ValueError) as exc:
+        print(f"error: {exc}\n")
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
