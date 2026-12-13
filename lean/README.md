@@ -30,6 +30,8 @@ on the other.
 | `twin_window_positions`, `twin_window_evenly_spaced` | Proposition 14 |
 | `span_ratio` | Proposition 16(i) — the ratio 1 : 2 : 3 |
 | `offset_formula`, `evenly_spaced_iff_gap_two` | Proposition 16(iv), Corollary 11 |
+| `oddIndex_mark`, `sq_add_self_not_candidate` | **Corollary 13**(i), (ii) — step `p` on the odd line, `2p` among the numbers |
+| `next_candidate_multiple`, `mark_period` | Corollary 13(iii), (iv) — `p²+2p` or `p²+4p`; periods `p` and `2p` |
 | `twinPrimes_of_polignac` | twins is the `d = 2` case |
 
 `gap_residues` is the one that speaks to gaps directly, and reading it
@@ -40,7 +42,7 @@ given even gap, above every bound — is the open problem.
 ## Status: verified
 
 Builds clean against mathlib, Lean `v4.37.0-rc2`. **0 occurrences of
-`sorry`.** The axiom report for all eleven results is
+`sorry`.** The axiom report for all fifteen results is
 
     [propext, Classical.choice, Quot.sound]
 
@@ -54,7 +56,7 @@ Two negative tests confirm the checks actually bite:
   as `declaration uses sorry`, and its axioms print as
   `[propext, sorryAx]`.
 
-So the absence of `sorryAx` from the eleven real results is meaningful,
+So the absence of `sorryAx` from the fifteen real results is meaningful,
 not an artefact of nothing being checked.
 
 ## Building
@@ -68,7 +70,7 @@ Needs the Lean toolchain (`elan`) and mathlib:
 `lake exe cache get` fetches prebuilt mathlib; without it the build
 compiles mathlib from source, which takes hours.
 
-The twelve `#guard` lines pin the definitions to the paper's own
+The twenty `#guard` lines pin the definitions to the paper's own
 worked numbers: the `t = 1` row of the Section 7 table, where the pair
 (5, 7) gives 25, 35, 49 at twin-axis 4, 6, 8, levels 9, 12, 17 and odd
 indices 12, 17, 24 — spans 4, 8, 12 in ratio 1 : 2 : 3. They agree with

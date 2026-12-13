@@ -166,7 +166,55 @@ theorem evenly_spaced_iff_gap_two {d c : ℤ} (hd : 0 < d) (hc : c = 1 ∨ c = -
     · rintro ⟨-, rfl⟩
       norm_num
 
-/-! ## 7. The conjecture itself — stated, never proved -/
+/-! ## 7. Corollary 13 — where p's next mark falls
+
+Corollary 6 names two landmarks in p's column, `p²` and `pq`, without
+saying what separates them.  The step is uniform on the odd line and in
+no other coordinate. -/
+
+/-- **Corollary 13(i).**  On the odd line the marks of `p` from `p²`
+onward form one progression of common difference exactly `p`.  This is
+the textbook "start at `p²`, step by `p`" — true here and nowhere else
+in the pyramid. -/
+theorem oddIndex_mark (p j : ℕ) (hp : p % 2 = 1) :
+    oddIndex (p * (p + 2 * j)) = oddIndex (p * p) + p * j := by
+  have hsq : p * p % 2 = 1 := by simp [Nat.mul_mod, hp]
+  have hrw : p * (p + 2 * j) = p * p + 2 * (p * j) := by ring
+  unfold oddIndex
+  rw [hrw]
+  omega
+
+/-- **Corollary 13(ii).**  `p² + p` is never a candidate, for any odd
+`p`: it is `p(p + 1)`, and `p + 1` is even.  So among the numbers the
+step is `2p`, not `p`. -/
+theorem sq_add_self_not_candidate (p : ℕ) (hp : p % 2 = 1) :
+    (p * p + p) % 6 ≠ 1 ∧ (p * p + p) % 6 ≠ 5 := by
+  have hsq : p * p % 2 = 1 := by simp [Nat.mul_mod, hp]
+  omega
+
+/-- **Corollary 13(iii).**  The first candidate multiple of `p` above
+`p²` is `p² + 2p` when `p ≡ 5 (mod 6)`, and `p² + 4p` when `p ≡ 1`,
+because then `p + 2 ≡ 3` and `p(p + 2)` is a base vertex.  Corollary 12
+deciding the case once again. -/
+theorem next_candidate_multiple (p : ℕ) (h : p % 6 = 1 ∨ p % 6 = 5) :
+    p * p % 6 = 1 ∧
+    (p % 6 = 5 → (p * p + 2 * p) % 6 = 5) ∧
+    (p % 6 = 1 → (p * p + 2 * p) % 6 = 3 ∧ (p * p + 4 * p) % 6 = 5) := by
+  have hsq : p * p % 6 = 1 := by rcases h with h | h <;> simp [Nat.mul_mod, h]
+  refine ⟨hsq, ?_, ?_⟩ <;> omega
+
+/-- **Corollary 13(iv).**  On the twin axis the marks repeat with period
+`p`, and in levels with period `2p` — Theorem 2's zigzag, whose two
+alternating steps sum to exactly these. -/
+theorem mark_period (p m : ℕ) :
+    twinAxis (p * (m + 6)) = twinAxis (p * m) + p ∧
+    level (p * (m + 6)) = level (p * m) + 2 * p := by
+  have hrw : p * (m + 6) = p * m + 6 * p := by ring
+  unfold twinAxis level
+  rw [hrw]
+  omega
+
+/-! ## 8. The conjecture itself — stated, never proved -/
 
 /-- **De Polignac's conjecture (1849).**  Every even number occurs as the
 gap between consecutive primes, infinitely often. -/
@@ -201,7 +249,7 @@ The pyramid tells you what a pair must look like.  It does not tell you
 that one is there.
 -/
 
-/-! ## 8. The definitions agree with the paper's worked numbers
+/-! ## 9. The definitions agree with the paper's worked numbers
 
 `#guard` is checked by the kernel at compile time: a wrong value fails
 the build.  These are the `t = 1` row of the table in Section 7 — the
@@ -224,6 +272,17 @@ twin pair (5, 7), its squares and their product. -/
 #guard level 49 - level 25 = 8
 #guard oddIndex 49 - oddIndex 25 = 12
 
+-- Corollary 13, on p = 5, 7 and 23
+#guard (5*5 + 5) % 6 = 0                        -- 30 = 5 x 6, never a candidate
+#guard (5*5 + 2*5) % 6 = 5                      -- 35 = 5 x 7
+#guard (7*7 + 2*7) % 6 = 3                      -- 63 = 7 x 9, a base vertex
+#guard (7*7 + 4*7) % 6 = 5                      -- 77 = 7 x 11
+#guard 23*23 + 2*23 = 575                       -- 23 x 25, which 5 struck long before
+
+#guard oddIndex (5*7) = oddIndex (5*5) + 5      -- odd line: step exactly p
+#guard twinAxis (5*11) = twinAxis (5*5) + 5     -- twin axis: period p
+#guard level (5*11) = level (5*5) + 10          -- levels: period 2p
+
 -- and the pair itself, through Corollary 12
 example : (5 : ℕ) % 6 = 5 ∧ (5 + 2 : ℕ) % 6 = 1 :=
   twin_form (by norm_num) (by norm_num) (by norm_num)
@@ -241,6 +300,10 @@ example : (7 : ℕ) % 6 = 1 ∧ (7 + 4 : ℕ) % 6 = 5 :=
 #print axioms span_ratio
 #print axioms offset_formula
 #print axioms evenly_spaced_iff_gap_two
+#print axioms oddIndex_mark
+#print axioms sq_add_self_not_candidate
+#print axioms next_candidate_multiple
+#print axioms mark_period
 #print axioms twinPrimes_of_polignac
 
 end Pyramid
