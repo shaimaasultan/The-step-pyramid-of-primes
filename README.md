@@ -95,11 +95,11 @@ GitHub also reads [`CITATION.cff`](CITATION.cff), so the **Cite this repository*
 
 | What | License |
 | --- | --- |
-| The paper, its figures, the README and everything outside `explorer/` | [CC BY 4.0](LICENSE) |
+| The paper, its figures, the README and the rest of the text | [CC BY 4.0](LICENSE) |
+| The code: `pyramid.py` and everything in `explorer/` | [MIT](LICENSE-CODE) |
 | The copyright and attribution notice for both | [NOTICE](NOTICE) |
-| The explorer source code in `explorer/` | [MIT](explorer/LICENSE) |
 
-Under **CC BY 4.0** you may share and adapt the paper for any purpose, including commercially, so long as you give appropriate credit, link to the license, and say whether you changed anything. Under the **MIT License** you may do as you like with the code provided the copyright notice travels with it. Creative Commons advises against applying its licenses to software, which is why the explorer carries a software license instead.
+Under **CC BY 4.0** you may share and adapt the paper for any purpose, including commercially, so long as you give appropriate credit, link to the license, and say whether you changed anything. Under the **MIT License** you may do as you like with the code provided the copyright notice travels with it. Creative Commons advises against applying its licenses to software, which is why the code carries a software license instead.
 
 Copyright © 2026 Shaimaa Soltan.
 

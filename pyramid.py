@@ -14,7 +14,7 @@ The pyramid places the positive integers three to a level, so level L holds
 3L-2, 3L-1 and 3L.  Multiples of 3 fill the base vertex; every prime above 3
 sits on one of the other two, alternating between them level by level.
 
-MIT License.  Copyright (c) 2026 Shaimaa Soltan.
+MIT License.  Copyright (c) 2026 Shaimaa Soltan.  See LICENSE-CODE.
 """
 from __future__ import annotations
 
