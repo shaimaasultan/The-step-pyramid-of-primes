@@ -57,9 +57,10 @@ triangle_angles(5)                                 # 54, 60, 66 degrees: the equ
 triangle_tilt(35)                                  # -1/210 = 6 x (-1/30) x (1/42): tilts multiply
 chains_through(35)                                 # [5, 7, 35]: a composite is where chains cross
 tilt_factors(5005)                                 # 4 primes: tilt 1/30030 = 6^3 x their tilts, 15 chains, 7 splits
+mean_split(5, 7)                                   # (6, 30, 42): Rhind's 2/35 = 1/30 + 1/42, the tilts of 5 and 7
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 and 18, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17 — thirty-two checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 and 18, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17 — thirty-three checks in a few seconds.
 
 ## The paper in short
 
