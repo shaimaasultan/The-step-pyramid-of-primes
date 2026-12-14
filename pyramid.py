@@ -34,7 +34,7 @@ __all__ = [
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
-    "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors",
+    "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors", "RHIND_2_OVER_N", "mean_split",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -210,6 +210,32 @@ def tilt_factors(n: int) -> dict[str, object]:
             "product": 6 ** (sum(f.values()) - 1)
                        * prod(triangle_tilt(p) ** e for p, e in f.items()),
             "chains": divisors - 1, "splits": (divisors - 1) // 2}
+
+
+# The 2/n entries of the Rhind papyrus used in the historical note
+# after Proposition 5 (Chace's edition): denominators of the unit
+# fractions, for the primes 5..19 and the composites n <= 99 cited.
+RHIND_2_OVER_N: dict[int, tuple[int, ...]] = {
+    5: (3, 15), 7: (4, 28), 11: (6, 66), 19: (12, 76, 114),
+    15: (10, 30), 21: (14, 42), 25: (15, 75), 33: (22, 66), 35: (30, 42),
+    39: (26, 78), 49: (28, 196), 51: (34, 102), 55: (30, 330),
+    57: (38, 114), 65: (39, 195), 69: (46, 138), 75: (50, 150),
+    77: (44, 308), 85: (51, 255), 87: (58, 174), 91: (70, 130),
+    93: (62, 186), 95: (60, 380, 570),
+}
+
+
+def mean_split(p: int, q: int) -> tuple[int, int, int]:
+    """The scribes' mean rule: 2/(pq) = 1/(p m) + 1/(q m), m = (p+q)/2.
+
+    Returns (m, p m, q m).  For 5 and 7, m = 6 and the two terms are
+    the tilts of 5 and 7; the papyrus uses this rule for 35 and 91.
+    (Historical note after Proposition 5)
+    """
+    if (p + q) % 2:
+        raise ValueError("p + q must be even")
+    m = (p + q) // 2
+    return m, p * m, q * m
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1384,6 +1410,31 @@ def verify(loud: bool = True) -> bool:
         good &= (factorial(n - 1) % n == n - 1) == p
         good &= all(comb(n, j) % n == 0 for j in range(1, n)) == p
     check("counting the crossings: 6^(k-1) prod tau(p), 2^k - 1 chains, Wilson", good)
+
+    # Historical note after Proposition 5 - the Rhind table and the CRT
+    R = RHIND_2_OVER_N
+    good = all(sum(Fraction(1, d) for d in ds) == Fraction(2, n) for n, ds in R.items())
+    good &= all(R[n][-1] == 6 * (n // 3) and Fraction(1, R[n][-1]) == abs(triangle_tilt(n // 3))
+                for n in R if n % 3 == 0)
+    good &= mean_split(5, 7) == (6, 30, 42) and (30, 42) == (
+        1 / abs(triangle_tilt(5)), 1 / abs(triangle_tilt(7)))
+    for n, (p, q) in {25: (5, 5), 35: (5, 7), 49: (7, 7), 55: (5, 11), 65: (5, 13),
+                      77: (7, 11), 85: (5, 17), 91: (7, 13), 95: (5, 19)}.items():
+        by_mean = tuple(sorted(mean_split(p, q)[1:]))
+        by_q = tuple(d * q for d in R[p]) if p in R else None
+        by_p = tuple(d * p for d in R[q]) if q in R else None
+        good &= R[n] in (by_mean, by_q, by_p)
+        good &= (R[n] == by_mean) == (n in (35, 91))
+    ps = [x for x in primes_upto(60) if x >= 5]
+    for i, p in enumerate(ps):
+        for q in ps[i + 1:]:
+            meet = [L for L in range(1, 2 * p * q + 1)
+                    if L % (2 * p) in zigzag_residues(p) and L % (2 * q) in zigzag_residues(q)]
+            good &= meet == [L for L in range(1, 2 * p * q + 1)
+                             if L % (2 * p * q) in zigzag_residues(p * q)] and len(meet) == 2
+            b = pow(p, -1, q)
+            good &= Fraction((1 - b * p) // q, p) + Fraction(b, q) == Fraction(1, p * q)
+    check("the Rhind table holds the tilts, and chains cross by the CRT", good)
 
     # Proposition 6
     good = True
