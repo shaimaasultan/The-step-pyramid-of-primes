@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import sys
 from fractions import Fraction
-from math import cos, isqrt, log, pi
+from math import comb, cos, factorial, isqrt, log, pi, prod
 from typing import Iterator, Sequence
 
 __all__ = [
@@ -34,7 +34,7 @@ __all__ = [
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
-    "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through",
+    "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -182,6 +182,34 @@ def chains_through(n: int) -> list[int]:
     L = level(n)
     return [m for m in range(5, n + 1)
             if m % 6 in (1, 5) and L % (2 * m) in zigzag_residues(m)]
+
+
+def tilt_factors(n: int) -> dict[str, object]:
+    """How n's tilt breaks into prime tilts.  (Remark after Proposition 5)
+
+    With n = p1 p2 ... pk (k counted with repetition),
+    tau(n) = 6^(k-1) tau(p1) ... tau(pk).  The chains through n's
+    level number prod(e_i + 1) - 1, which is 2^k - 1 = sum C(k, j)
+    when the primes are distinct, and the tilt splits into two smaller
+    tilts in (prod(e_i + 1) - 2) / 2 ways, rounded up for a square.
+    A prime is k = 1: one chain, no split.  Finding these needs the
+    factorisation, so this describes n rather than testing it.
+    """
+    if n % 6 not in (1, 5) or n < 5:
+        raise ValueError("n must be a candidate 6k +/- 1, at least 5")
+    f, m, d = {}, n, 5
+    while d * d <= m:
+        while m % d == 0:
+            f[d] = f.get(d, 0) + 1
+            m //= d
+        d += 2
+    if m > 1:
+        f[m] = f.get(m, 0) + 1
+    divisors = prod(e + 1 for e in f.values())
+    return {"factors": f, "k": sum(f.values()),
+            "product": 6 ** (sum(f.values()) - 1)
+                       * prod(triangle_tilt(p) ** e for p, e in f.items()),
+            "chains": divisors - 1, "splits": (divisors - 1) // 2}
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1335,6 +1363,27 @@ def verify(loud: bool = True) -> bool:
         good &= (len(ch) == 1) == _is_prime(n)
     good &= chains_through(35) == [5, 7, 35] and chains_through(121) == [11, 121]
     check("triangles interact: tilts multiply, and chains cross at composites", good)
+
+    # Remark after Proposition 5 - counting the crossings
+    good = True
+    for n in [c for c in range(5, 4000) if c % 6 in (1, 5)]:
+        t = tilt_factors(n)
+        ch = chains_through(n)
+        good &= t["product"] == triangle_tilt(n) and t["chains"] == len(ch)
+        good &= t["splits"] == sum(1 for m in ch if m * m < n) + (isqrt(n) ** 2 == n)
+        good &= (t["k"] == 1) == _is_prime(n) and (t["splits"] == 0) == _is_prime(n)
+        if all(e == 1 for e in t["factors"].values()):
+            k = t["k"]
+            good &= t["chains"] == sum(comb(k, j) for j in range(1, k + 1)) == 2 ** k - 1
+            good &= t["splits"] == 2 ** (k - 1) - 1
+    good &= tilt_factors(5005)["product"] == Fraction(1, 30030)
+    good &= [(tilt_factors(n)["chains"], tilt_factors(n)["splits"])
+             for n in (35, 385, 5005)] == [(3, 1), (7, 3), (15, 7)]
+    for n in [c for c in range(5, 2000) if c % 6 in (1, 5)][:300]:
+        p = _is_prime(n)
+        good &= (factorial(n - 1) % n == n - 1) == p
+        good &= all(comb(n, j) % n == 0 for j in range(1, n)) == p
+    check("counting the crossings: 6^(k-1) prod tau(p), 2^k - 1 chains, Wilson", good)
 
     # Proposition 6
     good = True
