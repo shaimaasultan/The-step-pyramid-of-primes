@@ -251,6 +251,14 @@ p{max-width:70ch}
 <label for="vl" style="margin-top:14px">Count gaps up to</label>
 <select id="vl"><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="1000000">1,000,000</option></select>
 </div>
+<div class="box">
+<h3>Limits over a level range</h3>
+<label for="va">From level</label>
+<select id="va"><option value="2">2</option><option value="100">100</option><option value="1000">1,000</option><option value="10000" selected>10,000</option><option value="100000">100,000</option></select>
+<label for="vb">To level</label>
+<select id="vb"><option value="100">100</option><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="1000000">1,000,000</option></select>
+<p class="note" id="vlim2"></p>
+</div>
 <div class="box" id="vdet" aria-live="polite"></div>
 </aside>
 </div>
@@ -328,7 +336,7 @@ const kind=n=>n%3==0&&n!=3?'base':isP(n)?'pr':n==1?'ev':cand(n)?'fp':n%2==0?'ev'
 const col={pr:'var(--pr)',fp:'var(--fp)',base:'var(--base)',ev:'var(--ev)'};
 const form=n=>n%6==1?'6·'+(n-1)/6+' + 1':n%6==5?'6·'+(n+1)/6+' − 1':'—';
 
-let st={start:1,count:12,hl:0,sel:35,x:'35',lim:1000000,rstart:1,rcount:7,rp:0,rsel:49,tc:false,qi:0,qm:6,gp:5,gq:7,vs:2,vl:100000};
+let st={start:1,count:12,hl:0,sel:35,x:'35',lim:1000000,rstart:1,rcount:7,rp:0,rsel:49,tc:false,qi:0,qm:6,gp:5,gq:7,vs:2,vl:100000,va:10000,vb:100000};
 try{Object.assign(st,JSON.parse(localStorage.getItem('pyr')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('pyr',JSON.stringify(st))}catch(e){}};
 
@@ -668,6 +676,45 @@ document.querySelectorAll('.jumps .j[data-vs]').forEach(b=>b.onclick=()=>{
   vset();
 });
 vset();
+
+const vlc={};
+function vlimits(){
+  let a=st.va,b=st.vb;
+  if(b<=a){ $('vlim2').innerHTML='<b>Pick a "to" level above the "from" level.</b>'; return }
+  const key=a+'/'+b;
+  if(!vlc[key]){
+    const N=3*(b+600);
+    const c=new Uint8Array(N+1);
+    for(let i=2;i*i<=N;i++) if(!c[i]) for(let j=i*i;j<=N;j+=i) c[j]=1;
+    let prev=null,hi=null,lo=null;
+    for(let L=a;;L++){
+      const n=3*L-1-(L%2); if(n>N)break;
+      if(n<5||c[n])continue;
+      if(prev&&prev.L<=b){
+        const o={dL:L-prev.L,d:n-prev.n,L:prev.L,n:prev.n};
+        if(!hi||o.dL>hi.dL)hi=o;
+        if(!lo||o.dL<lo.dL)lo=o;
+      }
+      if(prev&&prev.L>b)break;
+      prev={L,n};
+    }
+    vlc[key]={hi,lo};
+  }
+  const {hi,lo}=vlc[key];
+  if(!hi){ $('vlim2').innerHTML='<b>No consecutive prime pair starts in that range.</b>'; return }
+  $('vlim2').innerHTML=
+     `Across levels ${fmt(a)} to ${fmt(b)}:<br>`
+    +`<b>largest &Delta;L = ${hi.dL}</b> (d = ${hi.d}, at p = ${fmt(hi.n)}), `
+    +`<b>smallest &Delta;L = ${lo.dL}</b> (d = ${lo.d}).<br>`
+    +`Corollary 15 proves &Delta;L &le; ${fmt(b-1)} here &mdash; true of every level, and `
+    +`<b>${Math.round((b-1)/hi.dL).toLocaleString('en-US')}&times;</b> larger than anything that happens. `
+    +`The largest is a measurement and binds nothing above level ${fmt(b)}; `
+    +`the smallest is 1 in every range ever searched, and that it stays 1 forever `
+    +`is the open claim that infinitely many consecutive primes differ by 2 or 4.`;
+}
+$('va').onchange=e=>{st.va=+e.target.value;vlimits()};
+$('vb').onchange=e=>{st.vb=+e.target.value;vlimits()};
+vlimits();
 
 // ---- the window between any two prime squares (Proposition 16) ----
 const gP=[];for(let n=5;n<=199;n++)if(isP(n)&&(n%6==1||n%6==5))gP.push(n);

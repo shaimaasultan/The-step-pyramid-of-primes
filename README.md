@@ -48,9 +48,10 @@ next_candidate_multiple(23)                        # 575 = 23 x 25, not 23 x 29
 column_period(7, 9)                                # p, 2p, 3p - and 9 is not a candidate
 candidate(9)                                       # 25
 vertex_gap(23, 29)                                 # d 6, level gap 2, one composite vertex between
+gap_limits(10_000, 100_000)                        # max dL 29 at p = 155,921; proved bound 99,999
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13 and 14 — twenty-five checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 and 15 — twenty-six checks in a few seconds.
 
 ## The paper in short
 
@@ -87,7 +88,8 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - count gaps along the spine instead of subtracting them: the candidate vertices
   5, 7, 11, 13, 17, 19, 23, 25, 29, ... one to a level and knowing nothing of primes,
   with each prime gap drawn as a run of composite vertices and the whole distribution
-  of vertex gaps charted beside it,
+  of vertex gaps charted beside it, and ask for the largest and smallest vertex gap
+  across any range of levels, beside the bound Corollary 15 actually proves,
 - and switch to the mod-30 ring of 8 spokes.
 
 ## How to cite

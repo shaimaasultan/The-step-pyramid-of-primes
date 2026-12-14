@@ -31,7 +31,7 @@ __all__ = [
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
-    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap",
+    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -504,6 +504,54 @@ def window_interior_strikes(p: int, q: int) -> list[int]:
         if any(n % p == 0 or n % q == 0 for n in (6*M - 1, 6*M + 1)):
             out.append(M)
     return out
+
+
+def gap_limits(first_level: int, last_level: int) -> dict[str, object]:
+    """The largest and smallest vertex gap among levels first..last.
+    (Corollary 15)
+
+    Returns the observed extremes together with the proved bound.  Keep
+    the two apart: "bound" is Corollary 15, true of every level
+    forever; "max_level_gap" is a measurement, and says nothing at all
+    about levels past last_level.
+
+    The proved bound grows linearly in the level and the observed
+    maximum like (log p)^2, so the gap between them is vast - at level
+    1,000,000 Corollary 15 permits 999,999 where 49 is seen.
+
+    min_level_gap is 1 in every range anyone has searched.  dL = 1 means
+    d = 2 or 4, so "1 recurs forever" says infinitely many consecutive
+    primes differ by 2 or by 4 - weaker than the twin prime conjecture,
+    and open.
+    """
+    if first_level < 2 or last_level < first_level:
+        raise ValueError("need 2 <= first_level <= last_level")
+    best = worst = None            # (level_gap, gap, level, prime)
+    prev = None
+    L = first_level
+    while L <= last_level or prev is None:
+        n = candidate(L)
+        if _is_prime(n):
+            if prev is not None and prev[0] <= last_level:
+                item = (L - prev[0], n - prev[1], prev[0], prev[1])
+                if best is None or item[0] > best[0]:
+                    best = item
+                if worst is None or item[0] < worst[0]:
+                    worst = item
+            prev = (L, n)
+        L += 1
+        if L > 4 * last_level + 64:               # no prime found; give up
+            break
+    if best is None:
+        return {"first_level": first_level, "last_level": last_level,
+                "max_level_gap": None, "min_level_gap": None,
+                "bound": last_level - 1, "bound_is_proved": True}
+    return {"first_level": first_level, "last_level": last_level,
+            "max_level_gap": best[0], "max_gap": best[1],
+            "max_at_level": best[2], "max_at_prime": best[3],
+            "min_level_gap": worst[0], "min_gap": worst[1],
+            "min_at_level": worst[2], "min_at_prime": worst[3],
+            "bound": last_level - 1, "bound_is_proved": True}
 
 
 def vertex_gap(p: int, q: int) -> dict[str, int]:
@@ -983,6 +1031,19 @@ def verify(loud: bool = True) -> bool:
         mid = [candidate(L) for L in range(Lp + 1, Lq)]
         good &= len(mid) == v["between"] and not any(_is_prime(c) for c in mid)
     check("Proposition 17: the vertex gap is the nearest integer to d/3", good)
+
+    # Corollary 15 - Bertrand bounds the vertex gap, very loosely
+    good = True
+    primes = [n for n in range(5, 300000) if _is_prime(n)]
+    worst = 0
+    for p, q in zip(primes, primes[1:]):
+        Lp, dL = level(p), level(q) - level(p)
+        good &= dL <= Lp - 1                       # Corollary 15
+        worst = max(worst, dL)
+    good &= worst == 29                            # the observed max, far under the bound
+    g = gap_limits(2, 100)
+    good &= g["max_level_gap"] == 5 and g["min_level_gap"] == 1
+    check("Corollary 15: the vertex gap is at most Lp - 1", good)
 
     # Proposition 6
     good = True
