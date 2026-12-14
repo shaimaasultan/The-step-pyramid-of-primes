@@ -33,7 +33,7 @@ __all__ = [
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
-    "vertex_gap_bounds", "factorial_run",
+    "vertex_gap_bounds", "factorial_run", "covering_run",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -633,6 +633,44 @@ def factorial_run(n: int) -> dict[str, int]:
             "level_gap": level(q) - level(p)}
 
 
+def covering_run(r: int) -> dict[str, int]:
+    """The longest run the steep waves can cover alone.  (Proposition 18)
+
+    Take only the zigzags of the primes 5 .. r - the waves of slope at
+    least pi/r, by Proposition 5.  Their strikes repeat with period
+    2 x 5 x 7 x ... x r levels, so one period decides the longest run
+    of consecutive candidate vertices that every one of them hits.
+    Returns that run, its period, and the first level it starts at.
+
+        r      5   7   11   13   17   19   23
+        run    1   2    4    6    8   10   12
+
+    Inside a prime gap every vertex is composite, so if all of them
+    were struck by waves of slope >= pi/r the gap would have
+    dL - 1 <= run.  A gap with dL >= run + 2 therefore needs at least
+    one shallower wave, from a prime above r.
+
+    The run is attained in every period, so runs of that length made
+    of steep strikes alone recur forever - but whether primes sit at
+    both ends of one is not something this says.
+    """
+    if r < 5 or not _is_prime(r):
+        raise ValueError("r must be a prime, at least 5")
+    ws = [w for w in primes_upto(r) if w >= 5]
+    period = 2
+    for w in ws:
+        period *= w
+    n = period + 4 * r + 8                 # room for a run that wraps
+    hit = bytearray(n)
+    for w in ws:
+        for r0 in zigzag_residues(w):
+            hit[r0::2 * w] = b"\x01" * len(range(r0, n, 2 * w))
+    raw = bytes(hit)
+    run = max(len(seg) for seg in raw.split(b"\x00"))
+    return {"r": r, "period": period, "run": run,
+            "at_level": raw.find(b"\x01" * run)}
+
+
 def vertex_gap(p: int, q: int) -> dict[str, int]:
     """The gap between two primes measured in vertices.  (Proposition 17)
 
@@ -1171,6 +1209,40 @@ def verify(loud: bool = True) -> bool:
                 dL = level(p + d) - level(p)
                 good &= dL <= 82 and (d > 6 or dL <= 2)
     check("Corollary 17: unbounded above, and d <= 246 gives dL <= 82", good)
+
+    # Proposition 18 - steep waves alone cover only short runs
+    runs = {r: covering_run(r) for r in (5, 7, 11, 13, 17, 19)}
+    good = [runs[r]["run"] for r in runs] == [1, 2, 4, 6, 8, 10]
+    for r in (5, 7, 11, 13):                      # against a plain scan
+        ws = [w for w in (5, 7, 11, 13) if w <= r]
+        best = cur = 0
+        for L in range(1, 2 * runs[r]["period"] + 2):
+            cur = cur + 1 if any(candidate(L) % w == 0 for w in ws) else 0
+            best = max(best, cur)
+        good &= best == runs[r]["run"]
+    for r in (13, 19):                            # the run found really is struck
+        a, k = runs[r]["at_level"], runs[r]["run"]
+        good &= all(any(candidate(L) % w == 0 for w in primes_upto(r) if w >= 5)
+                    for L in range(a, a + k))
+    # every gap below 300,000: if all its vertices fall to waves 5..r, dL <= run + 1
+    def lpf(n: int) -> int:
+        w = 5
+        while w * w <= n:
+            if n % w == 0:
+                return w
+            w += 2
+        return n
+    for p, q in zip(primes, primes[1:]):
+        inner = [lpf(candidate(L)) for L in range(level(p) + 1, level(q))]
+        if inner and max(inner) <= 19:
+            r = min(r for r in runs if r >= max(inner))
+            good &= len(inner) <= runs[r]["run"]
+    # the bound is met by real gaps: 113 to 127 falls to 5, 7, 11 alone,
+    # 9439 to 9461 to 5, 7, 11, 13 alone
+    for p, q, r in ((113, 127, 11), (9439, 9461, 13)):
+        inner = [lpf(candidate(L)) for L in range(level(p) + 1, level(q))]
+        good &= max(inner) == r and len(inner) == runs[r]["run"]
+    check("Proposition 18: waves 5..r alone cover at most 1, 2, 4, 6, 8, 10", good)
 
     # Proposition 6
     good = True
