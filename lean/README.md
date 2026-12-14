@@ -34,12 +34,20 @@ on the other.
 | `next_candidate_multiple` | Corollary 13(iii) — `p²+2p` or `p²+4p` by residue |
 | `column_period` | **Corollary 14**(i), (ii) — periods `p` and `2p`; no hypothesis on `m` at all |
 | `column_period_oddLine` | Corollary 14(iii) — period `3p`; needs `pm > 0`, an `ℕ`-truncation artefact |
+| `vertex`, `vertex_candidate`, `vertex_add_parity` | **Proposition 17**(i) — the spine `V(L) = 3L - 1 - (L mod 2)` |
+| `vertex_gap`, `level_gap_nearest`, `vertex_gap_parities` | Proposition 17(ii)–(iv) — `ΔL` is the nearest integer to `d/3` |
 | `twinPrimes_of_polignac` | twins is the `d = 2` case |
 
 The three periods of Corollary 14 are `p`, `2p`, `3p` — the same
 `1 : 2 : 3` as `span_ratio`, and for the same reason: `twinAxis`,
 `level` and `oddIndex` are floor divisions by 6, 3 and 2, so every
 quantity read in all three arrives in that ratio.
+
+`vertex` is the one place a reader can see the shape of the whole thing:
+it is defined with no primality at all, runs 5, 7, 11, 13, 17, 19, 23,
+**25**, 29, ... one to a level, and a prime gap is a run of composite
+entries along it. Polignac asks whether runs of every length recur
+forever; twins, whether runs of length zero do.
 
 `gap_residues` is the one that speaks to gaps directly, and reading it
 shows the gap in the argument: its conclusion is about `p` and `q`, and
@@ -49,7 +57,7 @@ given even gap, above every bound — is the open problem.
 ## Status: verified
 
 Builds clean against mathlib, Lean `v4.37.0-rc2`. **0 occurrences of
-`sorry`.** The axiom report for all sixteen results is
+`sorry`.** The axiom report for all 21 results is
 
     [propext, Classical.choice, Quot.sound]
 
@@ -63,7 +71,7 @@ Two negative tests confirm the checks actually bite:
   as `declaration uses sorry`, and its axioms print as
   `[propext, sorryAx]`.
 
-So the absence of `sorryAx` from the sixteen real results is meaningful,
+So the absence of `sorryAx` from the 21 real results is meaningful,
 not an artefact of nothing being checked.
 
 ## Building
@@ -77,7 +85,7 @@ Needs the Lean toolchain (`elan`) and mathlib:
 `lake exe cache get` fetches prebuilt mathlib; without it the build
 compiles mathlib from source, which takes hours.
 
-The twenty-five `#guard` lines pin the definitions to the paper's own
+The 34 `#guard` lines pin the definitions to the paper's own
 worked numbers: the `t = 1` row of the Section 7 table, where the pair
 (5, 7) gives 25, 35, 49 at twin-axis 4, 6, 8, levels 9, 12, 17 and odd
 indices 12, 17, 24 — spans 4, 8, 12 in ratio 1 : 2 : 3. They agree with

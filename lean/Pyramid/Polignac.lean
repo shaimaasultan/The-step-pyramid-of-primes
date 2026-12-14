@@ -238,7 +238,50 @@ theorem column_period_oddLine (p m : ℕ) (hp : 0 < p) (hm : 0 < m) :
   rw [hrw]
   omega
 
-/-! ## 8. The conjecture itself — stated, never proved -/
+/-! ## 8. Proposition 17 — the vertex gap
+
+`vertex L` is the pyramid's spine: one candidate to a level, in order,
+defined with no appeal to primality.  25 sits in it as comfortably as
+23.  Against it a prime gap is a count rather than a distance. -/
+
+/-- The candidate vertex of level `L`, with `e L` written out. -/
+def vertex (L : ℕ) : ℕ := 3 * L - 1 - L % 2
+
+/-- **Proposition 17(i).**  `vertex L` is a candidate and lives at level `L`. -/
+theorem vertex_candidate (L : ℕ) (hL : 1 ≤ L) :
+    (vertex L % 6 = 1 ∨ vertex L % 6 = 5) ∧ level (vertex L) = L := by
+  unfold vertex level
+  omega
+
+/-- The defining identity, free of truncated subtraction:
+`V(L) + (L mod 2) + 1 = 3L`. -/
+theorem vertex_add_parity (L : ℕ) (hL : 1 ≤ L) :
+    vertex L + L % 2 + 1 = 3 * L := by
+  unfold vertex; omega
+
+/-- **Proposition 17(ii).**  `d = 3ΔL - ((L_q mod 2) - (Lₚ mod 2))`,
+written without subtracting in `ℕ`. -/
+theorem vertex_gap (Lp Lq : ℕ) (hp : 1 ≤ Lp) (hq : Lp ≤ Lq) :
+    vertex Lq - vertex Lp + Lq % 2 = 3 * (Lq - Lp) + Lp % 2 := by
+  unfold vertex; omega
+
+/-- **Proposition 17(iii).**  `ΔL` is the nearest integer to `d/3`:
+the two never differ by more than 1, and `d/3` is never a half. -/
+theorem level_gap_nearest (Lp Lq : ℕ) (hp : 1 ≤ Lp) (hq : Lp ≤ Lq) :
+    3 * (Lq - Lp) ≤ vertex Lq - vertex Lp + 1 ∧
+    vertex Lq - vertex Lp ≤ 3 * (Lq - Lp) + 1 := by
+  unfold vertex; omega
+
+/-- **Proposition 17(iv).**  `d mod 3` fixes both level parities.
+Corollary 12 in another dress, since `L` is even exactly when the
+vertex is `5 (mod 6)`. -/
+theorem vertex_gap_parities (Lp Lq : ℕ) (hp : 1 ≤ Lp) (hq : Lp ≤ Lq) :
+    ((vertex Lq - vertex Lp) % 3 = 0 → Lp % 2 = Lq % 2) ∧
+    ((vertex Lq - vertex Lp) % 3 = 1 → Lp % 2 = 1 ∧ Lq % 2 = 0) ∧
+    ((vertex Lq - vertex Lp) % 3 = 2 → Lp % 2 = 0 ∧ Lq % 2 = 1) := by
+  unfold vertex; omega
+
+/-! ## 9. The conjecture itself — stated, never proved -/
 
 /-- **De Polignac's conjecture (1849).**  Every even number occurs as the
 gap between consecutive primes, infinitely often. -/
@@ -273,7 +316,7 @@ The pyramid tells you what a pair must look like.  It does not tell you
 that one is there.
 -/
 
-/-! ## 9. The definitions agree with the paper's worked numbers
+/-! ## 10. The definitions agree with the paper's worked numbers
 
 `#guard` is checked by the kernel at compile time: a wrong value fails
 the build.  These are the `t = 1` row of the table in Section 7 — the
@@ -313,6 +356,19 @@ twin pair (5, 7), its squares and their product. -/
 #guard level (7*15) = level (7*9) + 14
 #guard oddIndex (7*15) = oddIndex (7*9) + 21
 
+-- Proposition 17: the spine, and gaps counted along it
+#guard vertex 2 = 5
+#guard vertex 3 = 7
+#guard vertex 10 = 29
+#guard vertex 9 = 25                            -- composite, and in the sequence all the same
+#guard level (vertex 1000) = 1000
+#guard List.map vertex [2,3,4,5,6,7] = [5,7,11,13,17,19]
+
+-- 23 and 29 are consecutive primes: levels 8 and 10, one composite vertex between
+#guard vertex 8 = 23
+#guard vertex 10 = 29
+#guard vertex 9 = 25
+
 -- and the pair itself, through Corollary 12
 example : (5 : ℕ) % 6 = 5 ∧ (5 + 2 : ℕ) % 6 = 1 :=
   twin_form (by norm_num) (by norm_num) (by norm_num)
@@ -335,6 +391,11 @@ example : (7 : ℕ) % 6 = 1 ∧ (7 + 4 : ℕ) % 6 = 5 :=
 #print axioms next_candidate_multiple
 #print axioms column_period
 #print axioms column_period_oddLine
+#print axioms vertex_candidate
+#print axioms vertex_add_parity
+#print axioms vertex_gap
+#print axioms level_gap_nearest
+#print axioms vertex_gap_parities
 #print axioms twinPrimes_of_polignac
 
 end Pyramid

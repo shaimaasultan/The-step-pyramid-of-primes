@@ -31,7 +31,7 @@ __all__ = [
     "first_new_marks", "next_prime_from_zigzag", "next_prime",
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
-    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period",
+    "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -506,6 +506,33 @@ def window_interior_strikes(p: int, q: int) -> list[int]:
     return out
 
 
+def vertex_gap(p: int, q: int) -> dict[str, int]:
+    """The gap between two primes measured in vertices.  (Proposition 17)
+
+    candidate(L) = 3L - 1 - (L mod 2) runs 5, 7, 11, 13, 17, ... one
+    vertex to a level, defined without any appeal to primality: 25 sits
+    in it as comfortably as 23.  Against that fixed sequence a prime
+    gap is a count rather than a distance.
+
+        d  = 3*dL - ((Lq mod 2) - (Lp mod 2))
+        dL = the nearest integer to d/3
+
+    "between" counts the vertices strictly between p and q, which is
+    dL - 1; for consecutive primes every one of them is composite.
+
+    This is an exact change of coordinates, not new information: dL and
+    d determine each other, so vertex gaps are distributed exactly as
+    prime gaps are, at a third of the scale.  What it buys is the
+    sieve's phrasing - Polignac asks whether runs of composite vertices
+    of every length recur forever, twins whether runs of length 0 do.
+    """
+    Lp, Lq = level(p), level(q)
+    d, dL = q - p, Lq - Lp
+    assert d == 3 * dL - ((Lq % 2) - (Lp % 2))
+    return {"d": d, "level_gap": dL, "Lp": Lp, "Lq": Lq,
+            "between": dL - 1, "d_mod_3": d % 3}
+
+
 def column_period(p: int, m: int) -> dict[str, tuple[int, int, int]]:
     """How far p's column advances when the cofactor steps by 6.
     (Corollary 14)
@@ -940,6 +967,22 @@ def verify(loud: bool = True) -> bool:
             for lo, hi, step in column_period(p, m).values():
                 good &= hi - lo == step
     check("Corollary 14: the column period is p, 2p, 3p", good)
+
+    # Proposition 17 - the vertex gap
+    good = all(candidate(L) % 6 in (1, 5) and level(candidate(L)) == L
+               for L in range(2, 60000))
+    primes = [n for n in range(5, 60000) if _is_prime(n)]
+    for p, q in zip(primes, primes[1:]):
+        v = vertex_gap(p, q)                       # asserts (ii) internally
+        d, dL, Lp, Lq = v["d"], v["level_gap"], v["Lp"], v["Lq"]
+        good &= candidate(Lp) == p and candidate(Lq) == q
+        good &= 3 * dL - 1 <= d <= 3 * dL + 1 and abs(3 * dL - d) <= 1
+        good &= dL == (d + 1) // 3 if d % 3 == 2 else dL == d // 3
+        good &= {0: Lp % 2 == Lq % 2, 1: Lp % 2 == 1 and Lq % 2 == 0,
+                 2: Lp % 2 == 0 and Lq % 2 == 1}[d % 3]
+        mid = [candidate(L) for L in range(Lp + 1, Lq)]
+        good &= len(mid) == v["between"] and not any(_is_prime(c) for c in mid)
+    check("Proposition 17: the vertex gap is the nearest integer to d/3", good)
 
     # Proposition 6
     good = True

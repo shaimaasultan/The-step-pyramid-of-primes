@@ -47,9 +47,10 @@ gap_residues(4)                                    # (1, 5): a cousin pair can b
 next_candidate_multiple(23)                        # 575 = 23 x 25, not 23 x 29
 column_period(7, 9)                                # p, 2p, 3p - and 9 is not a candidate
 candidate(9)                                       # 25
+vertex_gap(23, 29)                                 # d 6, level gap 2, one composite vertex between
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13 and 14 — twenty-four checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13 and 14 — twenty-five checks in a few seconds.
 
 ## The paper in short
 
