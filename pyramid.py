@@ -10,6 +10,7 @@ implements.  Run this file to verify those results, or use it as a library.
     python pyramid.py window 10**9 2000 sieve a window of 2,000 levels
     python pyramid.py twins 1 200       twin pairs among levels 1 to 200
     python pyramid.py nextprime 9973    the next prime, two ways
+    python pyramid.py gaps 10**4 10**5 the largest gap between two levels
 
 The pyramid places the positive integers three to a level, so level L holds
 3L-2, 3L-1 and 3L.  Multiples of 3 fill the base vertex; every prime above 3
@@ -529,19 +530,21 @@ def gap_limits(first_level: int, last_level: int) -> dict[str, object]:
     best = worst = None            # (level_gap, gap, level, prime)
     prev = None
     L = first_level
-    while L <= last_level or prev is None:
+    while L <= 4 * last_level + 64:               # the +64 covers tiny ranges
         n = candidate(L)
         if _is_prime(n):
-            if prev is not None and prev[0] <= last_level:
+            if prev is not None:
                 item = (L - prev[0], n - prev[1], prev[0], prev[1])
                 if best is None or item[0] > best[0]:
                     best = item
                 if worst is None or item[0] < worst[0]:
                     worst = item
+            # a pair counts when it STARTS at or below last_level, so the
+            # search has to run past last_level to close the final one
+            if L > last_level:
+                break
             prev = (L, n)
         L += 1
-        if L > 4 * last_level + 64:               # no prime found; give up
-            break
     if best is None:
         return {"first_level": first_level, "last_level": last_level,
                 "max_level_gap": None, "min_level_gap": None,
@@ -1043,6 +1046,12 @@ def verify(loud: bool = True) -> bool:
     good &= worst == 29                            # the observed max, far under the bound
     g = gap_limits(2, 100)
     good &= g["max_level_gap"] == 5 and g["min_level_gap"] == 1
+    # a pair counts when it STARTS in range, so the widest gap of a narrow
+    # range is usually the one straddling its top: 3001 to 3011 here
+    g = gap_limits(999, 1001)
+    good &= (g["max_level_gap"], g["max_gap"], g["max_at_prime"]) == (3, 10, 3001)
+    good &= gap_limits(3, 9)["max_at_prime"] == 23        # 23 to 29, dL = 2
+    good &= gap_limits(31, 32)["max_level_gap"] is None   # 91 and 95, no prime
     check("Corollary 15: the vertex gap is at most Lp - 1", good)
 
     # Proposition 6
@@ -1158,6 +1167,30 @@ def _cmd_nextprime(p: int) -> None:
           f"   needs {len(primes_upto(isqrt(2*p)+1))} primes, window of width {p:,}")
 
 
+def _cmd_gaps(first: int, last: int) -> None:
+    """The largest and smallest gap between two levels.  (Corollary 15)"""
+    g = gap_limits(first, last)
+    print(f"levels {first:,} to {last:,}"
+          f"   vertices {candidate(first):,} to {candidate(last):,}\n")
+    if g["max_level_gap"] is None:
+        print("  no consecutive prime pair starts in that range")
+        return
+    print(f"  largest gap   d = {g['max_gap']}"
+          f"   between {g['max_at_prime']:,} and {g['max_at_prime'] + g['max_gap']:,}")
+    print(f"                in vertices, dL = {g['max_level_gap']}"
+          f"   from level {g['max_at_level']:,}"
+          f"   ({g['max_level_gap'] - 1} composite vertices between)\n")
+    print(f"  smallest gap  d = {g['min_gap']}"
+          f"   between {g['min_at_prime']:,} and {g['min_at_prime'] + g['min_gap']:,}")
+    print(f"                in vertices, dL = {g['min_level_gap']}"
+          f"   from level {g['min_at_level']:,}\n")
+    bound = g["bound"]
+    print(f"  Corollary 15 proves dL <= {bound:,} anywhere in this range,")
+    print(f"  which is {bound / g['max_level_gap']:,.0f} times the largest that occurs.")
+    print("  The largest above is a measurement: it bounds nothing beyond"
+          f" level {last:,}.")
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print(__doc__)
@@ -1177,6 +1210,8 @@ def main(argv: list[str]) -> int:
             _cmd_twins(int(eval(args[0])), int(eval(args[1])))
         elif cmd == "nextprime":
             _cmd_nextprime(int(eval(args[0])))
+        elif cmd == "gaps":
+            _cmd_gaps(int(eval(args[0])), int(eval(args[1])))
         else:
             print(__doc__)
             return 2

@@ -26,6 +26,7 @@ python pyramid.py zigzag 5 60         the zigzag of 5 up to level 60
 python pyramid.py window 10**9 20000  sieve a window of 20,000 levels
 python pyramid.py twins 1 200         twin pairs among levels 1 to 200
 python pyramid.py nextprime 9973      the next prime, two ways
+python pyramid.py gaps 10**4 10**5    the largest gap between two levels
 ```
 
 As a library:
