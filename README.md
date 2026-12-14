@@ -53,9 +53,12 @@ gap_limits(10_000, 100_000)                        # max dL 29 at p = 155,921; p
 vertex_gap_bounds(2_010_733)                       # Bertrand 670,244, Nagura 134,049, Dusart 127
 factorial_run(10)                                  # 10!+2 .. 10!+10 composite, so dL = 7 there
 covering_run(19)                                   # waves of 5..19 alone cover runs of at most 10
+triangle_angles(5)                                 # 54, 60, 66 degrees: the equilateral triangle tilted 30/5
+triangle_tilt(35)                                  # -1/210 = 6 x (-1/30) x (1/42): tilts multiply
+chains_through(35)                                 # [5, 7, 35]: a composite is where chains cross
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 and 18, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17 — twenty-nine checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 and 18, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17 — thirty-one checks in a few seconds.
 
 ## The paper in short
 
