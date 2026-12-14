@@ -37,7 +37,7 @@ header p{max-width:68ch;margin:0;font-size:17px}
 .figs div{font-size:14px}.figs b{display:block;font:600 clamp(26px,3.5vw,36px)/1.1 Inter,sans-serif}
 .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:28px;align-items:start}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
-#svg,#rsvg,#qsvg,#gsvg{width:100%;display:block;touch-action:manipulation}
+#svg,#rsvg,#qsvg,#gsvg,#vsvg,#hsvg{width:100%;display:block;touch-action:manipulation}
 #svg text,#rsvg text,#qsvg text,#gsvg text{font:13px Inter,sans-serif;fill:var(--ink)}
 #svg .lv,#rsvg .lv,#qsvg .lv,#gsvg .lv{fill:var(--mut);font-size:13px}
 #svg circle,#rsvg circle,#qsvg circle{cursor:pointer}
@@ -225,6 +225,38 @@ p{max-width:70ch}
 </div></section>
 
 <section class="band sec"><div class="in">
+<h2>Gaps counted in vertices</h2>
+<p>The spine V(L) = 3L &minus; 1 &minus; (L mod 2) runs 5, 7, 11, 13, 17, 19, 23, <b>25</b>, 29, 31, &hellip; &mdash; one candidate to a level, alternating 6k &minus; 1 and 6k + 1 forever. Nothing in it knows about primes: 25 sits there as comfortably as 23. So a prime gap need not be a distance. It is a <i>run</i> of composite vertices, and the vertex gap &Delta;L is the nearest whole number to d/3.</p>
+<div class="main" style="margin-top:22px">
+<div>
+<svg id="vsvg" role="img" aria-label="The spine of candidate vertices, primes and composites"></svg>
+<div class="key">
+<span style="--c:var(--pr)">Prime</span>
+<span style="--c:var(--fp)">Composite vertex</span>
+</div>
+<div class="figs" id="vfigs"></div>
+<svg id="hsvg" role="img" aria-label="How often each vertex gap occurs"></svg>
+<p class="note" id="vnote"></p>
+</div>
+<aside>
+<div class="box">
+<h3>Where to look</h3>
+<label for="vs">First level: <span id="vsV"></span></label>
+<input type="range" id="vs" min="2" max="2000" value="2">
+<div class="jumps">
+<button class="j" data-vs="2">Start</button>
+<button class="j" data-vs="500">Level 500</button>
+<button class="j" data-vs="-1">Longest run</button>
+</div>
+<label for="vl" style="margin-top:14px">Count gaps up to</label>
+<select id="vl"><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="1000000">1,000,000</option></select>
+</div>
+<div class="box" id="vdet" aria-live="polite"></div>
+</aside>
+</div>
+</div></section>
+
+<section class="band sec"><div class="in">
 <h2>The mod-30 ring of 8 spokes</h2>
 <p>Building the same picture on 2 × 3 × 5 = 30 gives levels of 30 numbers, of which only 8 can hold a prime. Drawn as a ring, each level is a circle and the candidates are spokes at 1, 7, 11, 13, 17, 19, 23 and 29. Mirror pairs sit opposite each other across the vertical. Each prime now has 8 progressions, one per spoke, repeating every p levels instead of 2p.</p>
 <div class="main" style="margin-top:22px">
@@ -296,7 +328,7 @@ const kind=n=>n%3==0&&n!=3?'base':isP(n)?'pr':n==1?'ev':cand(n)?'fp':n%2==0?'ev'
 const col={pr:'var(--pr)',fp:'var(--fp)',base:'var(--base)',ev:'var(--ev)'};
 const form=n=>n%6==1?'6·'+(n-1)/6+' + 1':n%6==5?'6·'+(n+1)/6+' − 1':'—';
 
-let st={start:1,count:12,hl:0,sel:35,x:'35',lim:1000000,rstart:1,rcount:7,rp:0,rsel:49,tc:false,qi:0,qm:6,gp:5,gq:7};
+let st={start:1,count:12,hl:0,sel:35,x:'35',lim:1000000,rstart:1,rcount:7,rp:0,rsel:49,tc:false,qi:0,qm:6,gp:5,gq:7,vs:2,vl:100000};
 try{Object.assign(st,JSON.parse(localStorage.getItem('pyr')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('pyr',JSON.stringify(st))}catch(e){}};
 
@@ -566,6 +598,76 @@ $('qsvg').addEventListener('click',e=>{const m=e.target.dataset?.m;if(m){st.qm=+
 $('qsvg').addEventListener('keydown',e=>{const m=e.target.dataset?.m;
   if(m&&(e.key=='Enter'||e.key==' ')){e.preventDefault();st.qm=+m;qdraw();$('qsvg').querySelector(`[data-m="${m}"]`)?.focus()}});
 qdraw();
+
+// ---- gaps counted in vertices (Proposition 17) ----
+const V=L=>3*L-1-(L%2);
+const vcache={};
+function vsieve(N){ if(vcache[N])return vcache[N];
+  const c=new Uint8Array(N+1);
+  for(let i=2;i*i<=N;i++) if(!c[i]) for(let j=i*i;j<=N;j+=i) c[j]=1;
+  const g={},ex={}; let prev=5,mx=0,mxAt=0;
+  for(let n=7;n<=N;n+=2){ if(c[n])continue;
+    const dL=Math.ceil(n/3)-Math.ceil(prev/3), d=n-prev;
+    g[dL]=(g[dL]||0)+1; (ex[dL]=ex[dL]||new Set()).add(d);
+    if(dL>mx){mx=dL;mxAt=Math.ceil(prev/3)} prev=n; }
+  return vcache[N]={g,ex,mx,mxAt};
+}
+function vdraw(){
+  const N=30,L0=st.vs;
+  const rows=[]; for(let i=0;i<N;i++){const L=L0+i,n=V(L);rows.push({L,n,p:isP(n)})}
+  const x0=56,x1=712,y=104,X=i=>x0+i/(N-1)*(x1-x0);
+  let g='';
+  const pi=rows.map((r,i)=>r.p?i:-1).filter(i=>i>=0);
+  for(let k=0;k+1<pi.length;k++){
+    const a=pi[k],b=pi[k+1],dL=rows[b].L-rows[a].L,mid=(X(a)+X(b))/2;
+    g+=`<path d="M${X(a)} ${y-30}V${y-38}H${X(b)}V${y-30}" fill="none" stroke="var(--line)"/>`
+     + `<text x="${mid}" y="${y-44}" text-anchor="middle" font-size="12" fill="var(--mut)">${dL}</text>`;
+  }
+  g+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--line)"/>`;
+  rows.forEach((r,i)=>{
+    g+=`<circle cx="${X(i)}" cy="${y}" r="${r.p?5.5:4}" fill="${r.p?'var(--pr)':'var(--fp)'}"/>`
+     + `<text x="${X(i)}" y="${y+20}" text-anchor="middle" font-size="11" fill="${r.p?'var(--ink)':'var(--mut)'}" transform="rotate(-55 ${X(i)} ${y+20})">${r.n}</text>`;
+  });
+  g+=`<text x="${x0}" y="${y-60}" font-size="12" fill="var(--mut)">vertex gap \u0394L above each run; levels ${fmt(L0)} to ${fmt(L0+N-1)}</text>`;
+  $('vsvg').setAttribute('viewBox','0 0 760 150'); $('vsvg').innerHTML=g;
+  const np=rows.filter(r=>r.p).length;
+  $('vfigs').innerHTML=`<div><b>${N}</b>vertices shown, one to a level</div>`
+    +`<div><b>${np}</b>of them prime</div>`
+    +`<div><b>${N-np}</b>composite &mdash; the runs between</div>`;
+  vhist();
+}
+function vhist(){
+  const {g,ex,mx,mxAt}=vsieve(st.vl);
+  const ks=Object.keys(g).map(Number).sort((a,b)=>a-b).filter(k=>k<=12);
+  const tot=Object.values(g).reduce((a,b)=>a+b,0), top=Math.max(...ks.map(k=>g[k]));
+  const x0=56,x1=712,yb=150,h=104,w=(x1-x0)/ks.length;
+  let s='';
+  ks.forEach((k,i)=>{
+    const bh=Math.max(1,g[k]/top*h), x=x0+i*w+w*0.16, bw=w*0.68;
+    s+=`<rect x="${x}" y="${yb-bh}" width="${bw}" height="${bh}" rx="2" fill="var(--pr)" fill-opacity="${k%2?0.42:1}"/>`
+     + `<text x="${x+bw/2}" y="${yb+16}" text-anchor="middle" font-size="12" fill="var(--mut)">${k}</text>`
+     + `<text x="${x+bw/2}" y="${yb+31}" text-anchor="middle" font-size="10" fill="var(--mut)">${[...ex[k]].sort((a,b)=>a-b).join('/')}</text>`
+     + `<text x="${x+bw/2}" y="${yb-bh-6}" text-anchor="middle" font-size="11" fill="var(--ink)">${(100*g[k]/tot).toFixed(1)}%</text>`;
+  });
+  s+=`<text x="${x0}" y="16" font-size="12" fill="var(--mut)">vertex gap \u0394L (top row) and the prime gaps d it can carry (bottom), below ${fmt(st.vl)}</text>`;
+  $('hsvg').setAttribute('viewBox','0 0 760 196'); $('hsvg').innerHTML=s;
+  const best=ks.reduce((a,b)=>g[b]>g[a]?b:a,ks[0]);
+  $('vnote').innerHTML='An even \u0394L pins the gap exactly, at d = 3\u0394L. An odd \u0394L leaves two, 3\u0394L \u2212 1 and 3\u0394L + 1, and the level parities decide which \u2014 Corollary 12 again. Solid bars are the even vertex gaps, faded ones the odd.';
+  $('vdet').innerHTML=`<h3>Below ${fmt(st.vl)}</h3><dl>`
+    +`<dt>Consecutive pairs</dt><dd>${fmt(tot)}</dd>`
+    +`<dt>Commonest vertex gap</dt><dd>\u0394L = ${best} &mdash; ${(100*g[best]/tot).toFixed(1)}%, d = ${[...ex[best]].sort((a,b)=>a-b).join(' or ')}</dd>`
+    +`<dt>Longest run</dt><dd>\u0394L = ${mx}, so ${mx-1} composite vertices in a row, from level ${fmt(mxAt)}</dd>`
+    +`<dt>Vertex gap</dt><dd>always the nearest whole number to d/3</dd></dl>`;
+}
+function vset(){ $('vsV').textContent=fmt(st.vs); $('vs').value=Math.min(st.vs,2000); vdraw(); }
+$('vs').oninput=e=>{st.vs=+e.target.value;vset()};
+$('vl').onchange=e=>{st.vl=+e.target.value;vhist()};
+document.querySelectorAll('.jumps .j[data-vs]').forEach(b=>b.onclick=()=>{
+  const v=+b.dataset.vs;
+  st.vs = v>0 ? v : Math.max(2,vsieve(st.vl).mxAt-4);
+  vset();
+});
+vset();
 
 // ---- the window between any two prime squares (Proposition 16) ----
 const gP=[];for(let n=5;n<=199;n++)if(isP(n)&&(n%6==1||n%6==5))gP.push(n);

@@ -84,6 +84,10 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
   window in all three coordinates — twin axis, level and odd index — side by side,
 - widen the pair to any two primes p < q and watch the even spacing, the clean interior and the
   odd-line steps all break as soon as the gap exceeds 2,
+- count gaps along the spine instead of subtracting them: the candidate vertices
+  5, 7, 11, 13, 17, 19, 23, 25, 29, ... one to a level and knowing nothing of primes,
+  with each prime gap drawn as a run of composite vertices and the whole distribution
+  of vertex gaps charted beside it,
 - and switch to the mod-30 ring of 8 spokes.
 
 ## How to cite
