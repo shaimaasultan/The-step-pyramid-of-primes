@@ -693,8 +693,9 @@ function vlimits(){
       if(n<5||c[n])continue;
       if(prev&&prev.L<=b){
         const o={dL:L-prev.L,d:n-prev.n,L:prev.L,n:prev.n};
-        if(!hi||o.dL>hi.dL)hi=o;
-        if(!lo||o.dL<lo.dL)lo=o;
+        // rank by (dL, d): one dL carries two gaps, 3dL - 1 and 3dL + 1
+        if(!hi||o.dL>hi.dL||(o.dL==hi.dL&&o.d>hi.d))hi=o;
+        if(!lo||o.dL<lo.dL||(o.dL==lo.dL&&o.d<lo.d))lo=o;
       }
       if(prev&&prev.L>b)break;
       prev={L,n};
@@ -707,8 +708,9 @@ function vlimits(){
      `Across levels ${fmt(a)} to ${fmt(b)}:<br>`
     +`<b>largest &Delta;L = ${hi.dL}</b> (d = ${hi.d}, at p = ${fmt(hi.n)}), `
     +`<b>smallest &Delta;L = ${lo.dL}</b> (d = ${lo.d}).<br>`
-    +`Corollary 15 proves &Delta;L &le; ${fmt(b-1)} here &mdash; true of every level, and `
-    +`<b>${Math.round((b-1)/hi.dL).toLocaleString('en-US')}&times;</b> larger than anything that happens. `
+    +`Corollary 15 proves &Delta;L &le; L<sub>p</sub> &minus; 1 for every prime: ${fmt(hi.L-1)} at p = ${fmt(hi.n)}, `
+    +`<b>${Math.round((hi.L-1)/hi.dL).toLocaleString('en-US')}&times;</b> the gap that occurs there, `
+    +`and at most ${fmt(b-1)} for any pair in this range. `
     +`The largest is a measurement and binds nothing above level ${fmt(b)}; `
     +`the smallest is 1 in every range ever searched, and that it stays 1 forever `
     +`is the open claim that infinitely many consecutive primes differ by 2 or 4.`;
