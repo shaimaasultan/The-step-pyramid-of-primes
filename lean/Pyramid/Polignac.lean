@@ -26,6 +26,7 @@ while `Polignac` is never discharged at all.
 
 import Mathlib.Tactic
 import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.NumberTheory.Bertrand
 
 namespace Pyramid
 
@@ -281,6 +282,44 @@ theorem vertex_gap_parities (Lp Lq : ℕ) (hp : 1 ≤ Lp) (hq : Lp ≤ Lq) :
     ((vertex Lq - vertex Lp) % 3 = 2 → Lp % 2 = 0 ∧ Lq % 2 = 1) := by
   unfold vertex; omega
 
+/-- **Corollary 15.**  Bertrand's postulate bounds the vertex gap:
+`ΔL ≤ Lₚ - 1`, here as `level q + 1 ≤ 2 * level p`, which says the same
+without subtracting in `ℕ`.
+
+The Bertrand step is mathlib's `Nat.exists_prime_lt_and_le_two_mul`,
+so this is closed, not assumed.  Note it gives `r ≤ 2p` rather than
+`r < 2p`, and at `q = 2p` the bound is false — so the proof first rules
+that out, which is easy since `2p` is even.
+
+The bound is tight as an inequality about levels (`q = 2p - 1` attains
+it for every `p`) and hopelessly loose about primes: it permits
+`ΔL = 670,244` at level 670,245 where the largest ever seen below
+`p = 3,000,000` is 49. -/
+theorem vertex_gap_le_level (p q : ℕ) (hp : p.Prime) (h3 : 3 < p) (hq : q.Prime)
+    (hpq : p < q) (hnext : ∀ r, p < r → r < q → ¬ r.Prime) :
+    level q + 1 ≤ 2 * level p := by
+  obtain ⟨r, hr, hpr, hr2⟩ := Nat.exists_prime_lt_and_le_two_mul p (by omega)
+  have hqr : q ≤ r := by
+    by_contra hc
+    exact hnext r hpr (by omega) hr
+  have hq2 : q < 2 * p := by
+    rcases lt_or_eq_of_le (le_trans hqr hr2) with h | h
+    · exact h
+    · exfalso
+      have hd : (2 : ℕ) ∣ q := ⟨p, h⟩
+      have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hq).mp hd
+      omega
+  have hpm := prime_mod_six hp h3
+  unfold level
+  omega
+
+/-- The same bound written as a vertex gap. -/
+theorem vertex_gap_le (p q : ℕ) (hp : p.Prime) (h3 : 3 < p) (hq : q.Prime)
+    (hpq : p < q) (hnext : ∀ r, p < r → r < q → ¬ r.Prime) :
+    level q - level p ≤ level p - 1 := by
+  have h := vertex_gap_le_level p q hp h3 hq hpq hnext
+  omega
+
 /-! ## 9. The conjecture itself — stated, never proved -/
 
 /-- **De Polignac's conjecture (1849).**  Every even number occurs as the
@@ -369,6 +408,17 @@ twin pair (5, 7), its squares and their product. -/
 #guard vertex 10 = 29
 #guard vertex 9 = 25
 
+-- Corollary 15 is not vacuous: its hypotheses are satisfiable at (5, 7)
+example : level 7 + 1 ≤ 2 * level 5 :=
+  vertex_gap_le_level 5 7 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by intro r h1 h2; have : r = 6 := by omega
+        subst this; decide)
+
+-- Corollary 15 is tight as an inequality about levels: q = 2p - 1 attains it
+#guard level 9 + 1 = 2 * level 5                -- p = 5
+#guard level 13 + 1 = 2 * level 7               -- p = 7
+#guard level 21 + 1 = 2 * level 11              -- p = 11
+
 -- and the pair itself, through Corollary 12
 example : (5 : ℕ) % 6 = 5 ∧ (5 + 2 : ℕ) % 6 = 1 :=
   twin_form (by norm_num) (by norm_num) (by norm_num)
@@ -396,6 +446,8 @@ example : (7 : ℕ) % 6 = 1 ∧ (7 + 4 : ℕ) % 6 = 5 :=
 #print axioms vertex_gap
 #print axioms level_gap_nearest
 #print axioms vertex_gap_parities
+#print axioms vertex_gap_le_level
+#print axioms vertex_gap_le
 #print axioms twinPrimes_of_polignac
 
 end Pyramid
