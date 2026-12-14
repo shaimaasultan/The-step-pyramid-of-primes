@@ -320,7 +320,57 @@ theorem vertex_gap_le (p q : ℕ) (hp : p.Prime) (h3 : 3 < p) (hq : q.Prime)
   have h := vertex_gap_le_level p q hp h3 hq hpq hnext
   omega
 
-/-! ## 9. The conjecture itself — stated, never proved -/
+/-! ## 10. The `gaps` command, as a computable function
+
+`python pyramid.py gaps <first> <last>` reports the largest and smallest
+vertex gap over a range of levels, and the explorer does the same from a
+browser.  Here the same scan is a Lean function, so the kernel checks the
+numbers all three produce.
+
+This section proves nothing.  The bound that IS proved is
+`vertex_gap_le_level` above; everything here is computation, and a `#guard`
+is only as good as the definition it runs on. -/
+
+/-- Primality by trial division to √n.  Computable, and small enough that
+`#guard` evaluates it in the kernel without `native_decide`. -/
+def isPrimeB (n : ℕ) : Bool :=
+  if n < 2 then false
+  else ((List.range (n.sqrt + 1)).drop 2).all (fun d => n % d != 0)
+
+/-- The scan behind the `gaps` command.  `prev` is the level of the last
+prime vertex seen; `hi` and `lo` are the largest and smallest ΔL among pairs
+that START at or below `last`, with `lo = 0` meaning none seen yet.
+
+A pair counts when it starts in range, so the walk must continue past `last`
+to close the final one — the step `pyramid.py` originally got wrong, which
+is why `gapLimits 999 1001` is among the guards below.
+
+Returns `none` when the fuel runs out, so a scan that stopped early cannot
+be mistaken for an answer. -/
+def scanGaps : ℕ → ℕ → ℕ → Option ℕ → ℕ → ℕ → Option (ℕ × ℕ)
+  | 0, _, _, _, _, _ => none
+  | fuel + 1, L, last, prev, hi, lo =>
+      if isPrimeB (vertex L) then
+        match prev with
+        | none =>
+            if last < L then some (0, 0)
+            else scanGaps fuel (L + 1) last (some L) hi lo
+        | some p =>
+            let d := L - p
+            let hi' := max hi d
+            let lo' := if lo = 0 then d else min lo d
+            if last < L then some (hi', lo')
+            else scanGaps fuel (L + 1) last (some L) hi' lo'
+      else
+        if last < L && prev.isNone then some (0, 0)
+        else scanGaps fuel (L + 1) last prev hi lo
+
+/-- `(largest ΔL, smallest ΔL)` over the consecutive prime pairs that start
+at a level in `first .. last`; `(0, 0)` when no such pair exists. -/
+def gapLimits (first last : ℕ) : Option (ℕ × ℕ) :=
+  scanGaps (2 * last + 128) first last none 0 0
+
+/-! ## 11. The conjecture itself — stated, never proved -/
 
 /-- **De Polignac's conjecture (1849).**  Every even number occurs as the
 gap between consecutive primes, infinitely often. -/
@@ -418,6 +468,18 @@ example : level 7 + 1 ≤ 2 * level 5 :=
 #guard level 9 + 1 = 2 * level 5                -- p = 5
 #guard level 13 + 1 = 2 * level 7               -- p = 7
 #guard level 21 + 1 = 2 * level 11              -- p = 11
+
+-- the gaps command: the same numbers pyramid.py and the explorer report
+#guard isPrimeB 97 = true
+#guard isPrimeB 91 = false
+#guard isPrimeB 2 = true
+#guard isPrimeB 1 = false
+#guard gapLimits 2 100 = some (5, 1)          -- d = 14 at 113
+#guard gapLimits 3 9 = some (2, 1)            -- 23 to 29 straddles the top
+#guard gapLimits 999 1001 = some (3, 1)       -- 3001 to 3011, the regression
+#guard gapLimits 250 780 = some (11, 1)       -- d = 34 at 1,327
+#guard gapLimits 7 19 = some (2, 1)
+#guard gapLimits 31 32 = some (0, 0)          -- 91 and 95: no pair at all
 
 -- and the pair itself, through Corollary 12
 example : (5 : ℕ) % 6 = 5 ∧ (5 + 2 : ℕ) % 6 = 1 :=

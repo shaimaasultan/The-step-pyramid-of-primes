@@ -37,6 +37,7 @@ on the other.
 | `vertex`, `vertex_candidate`, `vertex_add_parity` | **Proposition 17**(i) — the spine `V(L) = 3L - 1 - (L mod 2)` |
 | `vertex_gap`, `level_gap_nearest`, `vertex_gap_parities` | Proposition 17(ii)–(iv) — `ΔL` is the nearest integer to `d/3` |
 | `vertex_gap_le_level`, `vertex_gap_le` | **Corollary 15** — `ΔL ≤ Lₚ - 1`, via mathlib's Bertrand |
+| `isPrimeB`, `scanGaps`, `gapLimits` | the `gaps` command as a computable scan — checked, not proved |
 | `twinPrimes_of_polignac` | twins is the `d = 2` case |
 
 The three periods of Corollary 14 are `p`, `2p`, `3p` — the same
@@ -71,6 +72,10 @@ Lean's own three axioms, and no `sorryAx`.
 
 Two negative tests confirm the checks actually bite:
 
+- asserting the answer `pyramid.py` used to give for levels 999 to 1001
+  (`gapLimits 999 1001 = some (1, 1)`, before the straddling-pair fix)
+  fails the build, and so does starving `gapLimits` of fuel — a scan
+  that stops early returns `none` rather than a plausible number
 - changing one `#guard` to a wrong value (`level 25 = 10`) fails the
   build with `did not evaluate to true`;
 - adding `theorem bogus : Polignac := by sorry` is immediately reported
@@ -91,7 +96,7 @@ Needs the Lean toolchain (`elan`) and mathlib:
 `lake exe cache get` fetches prebuilt mathlib; without it the build
 compiles mathlib from source, which takes hours.
 
-The 37 `#guard` lines pin the definitions to the paper's own
+The 49 `#guard` lines pin the definitions to the paper's own
 worked numbers: the `t = 1` row of the Section 7 table, where the pair
 (5, 7) gives 25, 35, 49 at twin-axis 4, 6, 8, levels 9, 12, 17 and odd
 indices 12, 17, 24 — spans 4, 8, 12 in ratio 1 : 2 : 3. They agree with
