@@ -21,7 +21,8 @@ MIT License.  Copyright (c) 2026 Shaimaa Soltan.  See LICENSE-CODE.
 from __future__ import annotations
 
 import sys
-from math import isqrt, log
+from fractions import Fraction
+from math import cos, isqrt, log, pi
 from typing import Iterator, Sequence
 
 __all__ = [
@@ -33,7 +34,7 @@ __all__ = [
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
-    "vertex_gap_bounds", "factorial_run", "covering_run",
+    "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -125,6 +126,62 @@ def zigzag_residues(p: int) -> tuple[int, int]:
     """
     Lp, per = level(p), 2 * p
     return Lp % per, (per + 1 - Lp) % per
+
+
+def triangle_angles(p: int) -> dict[str, float]:
+    """The triangle of p, in radians.  (Remark after Proposition 5)
+
+    One period of the zigzag is a triangle over 2p levels, in the two
+    steps of Theorem 2.  Scaled so the base is pi, the steps are two
+    angles adding to pi, and the shorter is the phase of p at its own
+    level in Proposition 5:
+
+        phi = pi (2Lp - 1) / 2p = pi/3 - pi/(6p)   p = 5 (mod 6)
+                                = pi/3 + pi/(6p)   p = 1 (mod 6)
+
+    Splitting pi/3 off the longer gives the triangle (phi, pi/3,
+    2pi/3 - phi): the equilateral one tilted by pi/(6p), or 30/p
+    degrees.  Any candidate 6k +/- 1 has one - 25 included - so the
+    tilt identifies p, not its primality.
+    """
+    if p % 6 not in (1, 5) or p < 5:
+        raise ValueError("p must be a candidate 6k +/- 1, at least 5")
+    a, b = zigzag_steps(p)
+    phi = pi * (2 * level(p) - 1) / (2 * p)
+    return {"phi": phi, "steps": (pi * a / (2 * p), pi * b / (2 * p)),
+            "triangle": (phi, pi / 3, 2 * pi / 3 - phi),
+            "tilt": phi - pi / 3}
+
+
+def triangle_tilt(n: int) -> Fraction:
+    """The tilt of n's triangle, angles measured in half-turns.
+
+    With every triangle's angles adding to 1 they are 1/3 + tau,
+    1/3, 1/3 - tau, where tau = +1/(6n) for n = 1 (mod 6) and
+    -1/(6n) for n = 5 (mod 6).  Tilts multiply:
+    tau(m k) = 6 tau(m) tau(k), so a composite's triangle is made
+    from its factors' and a prime's cannot be.  (Remark after
+    Proposition 5)
+    """
+    if n % 6 not in (1, 5) or n < 5:
+        raise ValueError("n must be a candidate 6k +/- 1, at least 5")
+    return Fraction(1 if n % 6 == 1 else -1, 6 * n)
+
+
+def chains_through(n: int) -> list[int]:
+    """Every candidate m <= n whose zigzag passes through n's level.
+
+    The progressions of Corollary 1 make sense for any candidate m,
+    and n's level is on m's exactly when m divides n.  So a prime
+    has one chain, its own; a composite has at least two - it is
+    where chains cross.  Trying every m is trial division; this is
+    a description, not a shortcut.  (Remark after Proposition 5)
+    """
+    if n % 6 not in (1, 5) or n < 5:
+        raise ValueError("n must be a candidate 6k +/- 1, at least 5")
+    L = level(n)
+    return [m for m in range(5, n + 1)
+            if m % 6 in (1, 5) and L % (2 * m) in zigzag_residues(m)]
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1243,6 +1300,41 @@ def verify(loud: bool = True) -> bool:
         inner = [lpf(candidate(L)) for L in range(level(p) + 1, level(q))]
         good &= max(inner) == r and len(inner) == runs[r]["run"]
     check("Proposition 18: waves 5..r alone cover at most 1, 2, 4, 6, 8, 10", good)
+
+    # Remark after Proposition 5 - the triangle of each prime
+    good = True
+    for p in [n for n in primes_upto(20000) if n >= 5]:
+        t = triangle_angles(p)
+        good &= abs(sum(t["steps"]) - pi) < 1e-12 and abs(sum(t["triangle"]) - pi) < 1e-12
+        good &= abs(t["phi"] - min(t["steps"])) < 1e-12
+        good &= abs(t["tilt"] - (pi / (6 * p) if p % 6 == 1 else -pi / (6 * p))) < 1e-12
+    good &= [round(x * 180 / pi, 1) for x in triangle_angles(5)["triangle"]] == [54.0, 60.0, 66.0]
+    good &= [round(x * 180 / pi, 1) for x in triangle_angles(7)["triangle"]] == [64.3, 60.0, 55.7]
+    gens = [n for n in primes_upto(400) if n >= 5]
+    for L in range(2, 20001):
+        n = candidate(L)
+        struck = any(abs(cos(pi * (2 * L - 1) / (2 * q)) - cos(triangle_angles(q)["phi"])) < 1e-9
+                     for q in gens if q * q <= n)
+        good &= struck != _is_prime(n)
+    check("the triangle of p: angles pi/3 -+ pi/(6p), and the angle test", good)
+
+    # Remark after Proposition 5 - triangles interact
+    cands = [n for n in range(5, 6000) if n % 6 in (1, 5)]
+    good = True
+    for n in cands:
+        t = triangle_tilt(n)
+        good &= (Fraction(1, 3) + t) + Fraction(1, 3) + (Fraction(1, 3) - t) == 1
+        good &= sorted(x * 6 * n for x in (Fraction(1, 3) + t, Fraction(1, 3),
+                                         Fraction(1, 3) - t)) == [2 * n - 1, 2 * n, 2 * n + 1]
+    good &= all(triangle_tilt(m * k) == 6 * triangle_tilt(m) * triangle_tilt(k)
+                for m in cands[:150] for k in cands[:150])
+    good &= triangle_tilt(35) == Fraction(-1, 210)
+    for n in cands:
+        ch = chains_through(n)
+        good &= ch == [m for m in cands if m <= n and n % m == 0]
+        good &= (len(ch) == 1) == _is_prime(n)
+    good &= chains_through(35) == [5, 7, 35] and chains_through(121) == [11, 121]
+    check("triangles interact: tilts multiply, and chains cross at composites", good)
 
     # Proposition 6
     good = True
