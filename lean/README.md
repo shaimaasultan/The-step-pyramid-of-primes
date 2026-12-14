@@ -54,6 +54,8 @@ Corollaries 16 and 17 are **not** formalized. They rest on Nagura, Dusart,
 Baker–Harman–Pintz, Ford–Green–Konyagin–Maynard–Tao and Polymath, none of
 which is in mathlib, so the paper cites them and `pyramid.py verify` checks
 them numerically. Only Corollary 15's Bertrand step is machine-checked here.
+Proposition 18 is a finite computation over one period of the waves of
+5 to r (74 million levels at r = 23), done in `pyramid.py`, not in Lean.
 
 `vertex` is the one place a reader can see the shape of the whole thing:
 it is defined with no primality at all, runs 5, 7, 11, 13, 17, 19, 23,
