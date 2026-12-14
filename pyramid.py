@@ -511,10 +511,22 @@ def gap_limits(first_level: int, last_level: int) -> dict[str, object]:
     """The largest and smallest vertex gap among levels first..last.
     (Corollary 15)
 
-    Returns the observed extremes together with the proved bound.  Keep
-    the two apart: "bound" is Corollary 15, true of every level
+    Returns the observed extremes together with the proved bounds.  Keep
+    the two apart: the bounds are Corollary 15, true of every level
     forever; "max_level_gap" is a measurement, and says nothing at all
     about levels past last_level.
+
+    Pairs are ranked by (dL, d), so max_gap and min_gap are the largest
+    and smallest prime gaps in range too, not merely a d that happens
+    to share the extreme dL.
+
+    Corollary 15 is a bound per prime, dL <= Lp - 1, so two numbers
+    come from it and they are not the same:
+
+        bound_at_max   Lp - 1 at the prime where the largest gap starts,
+                       the figure the paper's table prints
+        bound          last_level - 1, the most it permits for any pair
+                       starting in the range
 
     The proved bound grows linearly in the level and the observed
     maximum like (log p)^2, so the gap between them is vast - at level
@@ -535,9 +547,12 @@ def gap_limits(first_level: int, last_level: int) -> dict[str, object]:
         if _is_prime(n):
             if prev is not None:
                 item = (L - prev[0], n - prev[1], prev[0], prev[1])
-                if best is None or item[0] > best[0]:
+                # rank by (dL, d), not dL alone: one dL carries up to two
+                # gaps (3dL - 1 and 3dL + 1), and dL is monotone in d, so
+                # this picks the largest and smallest d as well
+                if best is None or item[:2] > best[:2]:
                     best = item
-                if worst is None or item[0] < worst[0]:
+                if worst is None or item[:2] < worst[:2]:
                     worst = item
             # a pair counts when it STARTS at or below last_level, so the
             # search has to run past last_level to close the final one
@@ -548,12 +563,14 @@ def gap_limits(first_level: int, last_level: int) -> dict[str, object]:
     if best is None:
         return {"first_level": first_level, "last_level": last_level,
                 "max_level_gap": None, "min_level_gap": None,
+                "bound_at_max": None,
                 "bound": last_level - 1, "bound_is_proved": True}
     return {"first_level": first_level, "last_level": last_level,
             "max_level_gap": best[0], "max_gap": best[1],
             "max_at_level": best[2], "max_at_prime": best[3],
             "min_level_gap": worst[0], "min_gap": worst[1],
             "min_at_level": worst[2], "min_at_prime": worst[3],
+            "bound_at_max": best[2] - 1,
             "bound": last_level - 1, "bound_is_proved": True}
 
 
@@ -1052,6 +1069,17 @@ def verify(loud: bool = True) -> bool:
     good &= (g["max_level_gap"], g["max_gap"], g["max_at_prime"]) == (3, 10, 3001)
     good &= gap_limits(3, 9)["max_at_prime"] == 23        # 23 to 29, dL = 2
     good &= gap_limits(31, 32)["max_level_gap"] is None   # 91 and 95, no prime
+    # ties in dL are broken by d: one dL carries two gaps
+    good &= gap_limits(2, 377)["max_gap"] == 22           # 1129 to 1151, not 887 to 907
+    good &= gap_limits(250, 780)["min_gap"] == 2          # a twin pair, not a cousin
+    # the paper's table, rows 1 to 4: dL, d, at p, and Lp - 1 there
+    for a, b, row in ((2, 100, (5, 14, 113, 37)),
+                      (100, 1000, (11, 34, 1327, 442)),
+                      (1000, 10000, (17, 52, 19609, 6536)),
+                      (10000, 100000, (29, 86, 155921, 51973))):
+        g = gap_limits(a, b)
+        good &= (g["max_level_gap"], g["max_gap"], g["max_at_prime"],
+                 g["bound_at_max"]) == row
     check("Corollary 15: the vertex gap is at most Lp - 1", good)
 
     # Proposition 6
@@ -1184,9 +1212,11 @@ def _cmd_gaps(first: int, last: int) -> None:
           f"   between {g['min_at_prime']:,} and {g['min_at_prime'] + g['min_gap']:,}")
     print(f"                in vertices, dL = {g['min_level_gap']}"
           f"   from level {g['min_at_level']:,}\n")
-    bound = g["bound"]
-    print(f"  Corollary 15 proves dL <= {bound:,} anywhere in this range,")
-    print(f"  which is {bound / g['max_level_gap']:,.0f} times the largest that occurs.")
+    at, bound = g["bound_at_max"], g["bound"]
+    print(f"  Corollary 15 proves dL <= Lp - 1 for each prime: {at:,} at"
+          f" {g['max_at_prime']:,},")
+    print(f"  {at / g['max_level_gap']:,.0f} times the gap that occurs there,"
+          f" and at most {bound:,} for any pair in this range.")
     print("  The largest above is a measurement: it bounds nothing beyond"
           f" level {last:,}.")
 
