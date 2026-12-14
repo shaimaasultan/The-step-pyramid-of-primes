@@ -50,6 +50,11 @@ Corollary 15 is closed, not assumed: the Bertrand step is mathlib's
 Lean's own three. That theorem gives `r ≤ 2p` rather than `r < 2p`,
 and the bound is false at `q = 2p`, so the proof rules that out first.
 
+Corollaries 16 and 17 are **not** formalized. They rest on Nagura, Dusart,
+Baker–Harman–Pintz, Ford–Green–Konyagin–Maynard–Tao and Polymath, none of
+which is in mathlib, so the paper cites them and `pyramid.py verify` checks
+them numerically. Only Corollary 15's Bertrand step is machine-checked here.
+
 `vertex` is the one place a reader can see the shape of the whole thing:
 it is defined with no primality at all, runs 5, 7, 11, 13, 17, 19, 23,
 **25**, 29, ... one to a level, and a prime gap is a run of composite
