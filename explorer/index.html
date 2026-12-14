@@ -703,6 +703,11 @@ function vlimits(){
     vlc[key]={hi,lo};
   }
   const {hi,lo}=vlc[key];
+  // Corollary 16: Nagura from p >= 29, Dusart from p >= 396,738
+  const vbest=(L,p)=>{let b=L-1;
+    if(p>=29)b=Math.min(b,Math.floor((L+1)/5));
+    if(p>=396738)b=Math.min(b,Math.ceil(L/(25*Math.log(p)**2)+1/3)-1);
+    return b};
   if(!hi){ $('vlim2').innerHTML='<b>No consecutive prime pair starts in that range.</b>'; return }
   $('vlim2').innerHTML=
      `Across levels ${fmt(a)} to ${fmt(b)}:<br>`
@@ -711,9 +716,11 @@ function vlimits(){
     +`Corollary 15 proves &Delta;L &le; L<sub>p</sub> &minus; 1 for every prime: ${fmt(hi.L-1)} at p = ${fmt(hi.n)}, `
     +`<b>${Math.round((hi.L-1)/hi.dL).toLocaleString('en-US')}&times;</b> the gap that occurs there, `
     +`and at most ${fmt(b-1)} for any pair in this range. `
+    +`Corollary 16 (Nagura, Dusart) does far better: &Delta;L &le; <b>${fmt(vbest(hi.L,hi.n))}</b> at that prime. `
     +`The largest is a measurement and binds nothing above level ${fmt(b)}; `
     +`the smallest is 1 in every range ever searched, and that it stays 1 forever `
-    +`is the open claim that infinitely many consecutive primes differ by 2 or 4.`;
+    +`is the open claim that infinitely many consecutive primes differ by 2 or 4. `
+    +`What is proved (Corollary 17) is that &Delta;L &le; 82 recurs forever, and that &Delta;L itself is unbounded.`;
 }
 const VMAX=2000000;
 function vgo(){

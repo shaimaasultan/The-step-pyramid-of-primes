@@ -21,7 +21,7 @@ MIT License.  Copyright (c) 2026 Shaimaa Soltan.  See LICENSE-CODE.
 from __future__ import annotations
 
 import sys
-from math import isqrt
+from math import isqrt, log
 from typing import Iterator, Sequence
 
 __all__ = [
@@ -33,6 +33,7 @@ __all__ = [
     "twin_parameter", "twin_levels", "cousin_levels",
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
+    "vertex_gap_bounds", "factorial_run",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -532,10 +533,13 @@ def gap_limits(first_level: int, last_level: int) -> dict[str, object]:
     maximum like (log p)^2, so the gap between them is vast - at level
     1,000,000 Corollary 15 permits 999,999 where 49 is seen.
 
+    "best_at_max" is the strongest proved bound at that same prime, the
+    least of Corollaries 15 and 16 (see vertex_gap_bounds).
+
     min_level_gap is 1 in every range anyone has searched.  dL = 1 means
     d = 2 or 4, so "1 recurs forever" says infinitely many consecutive
     primes differ by 2 or by 4 - weaker than the twin prime conjecture,
-    and open.
+    and open.  What is proved is dL <= 82 infinitely often (Corollary 17).
     """
     if first_level < 2 or last_level < first_level:
         raise ValueError("need 2 <= first_level <= last_level")
@@ -563,7 +567,7 @@ def gap_limits(first_level: int, last_level: int) -> dict[str, object]:
     if best is None:
         return {"first_level": first_level, "last_level": last_level,
                 "max_level_gap": None, "min_level_gap": None,
-                "bound_at_max": None,
+                "bound_at_max": None, "best_at_max": None,
                 "bound": last_level - 1, "bound_is_proved": True}
     return {"first_level": first_level, "last_level": last_level,
             "max_level_gap": best[0], "max_gap": best[1],
@@ -571,7 +575,62 @@ def gap_limits(first_level: int, last_level: int) -> dict[str, object]:
             "min_level_gap": worst[0], "min_gap": worst[1],
             "min_at_level": worst[2], "min_at_prime": worst[3],
             "bound_at_max": best[2] - 1,
+            "best_at_max": vertex_gap_bounds(best[3])["best"],
             "bound": last_level - 1, "bound_is_proved": True}
+
+
+def vertex_gap_bounds(p: int) -> dict[str, int | None]:
+    """Every proved bound on the vertex gap after the prime p.
+    (Corollaries 15 and 16)
+
+        bertrand   Lp - 1                        any p > 3      Corollary 15
+        nagura     floor((Lp + 1) / 5)           p >= 29        Corollary 16(i)
+        dusart     largest integer below
+                   Lp / (25 ln^2 p) + 1/3        p >= 396,738   Corollary 16(ii)
+        best       the least of those that apply
+
+    None marks a bound whose hypothesis p does not meet.  Nagura's needs
+    its threshold: at p = 23 the gap to 29 is dL = 2 > (8 + 1)/5.  The
+    asymptotic dL = O(Lp^0.525) of Corollary 16(iii) has no explicit
+    constant, so it has no entry here.
+
+    These are theorems, not measurements - but only Bertrand's is
+    formalized in lean/; Nagura's and Dusart's are cited.
+    """
+    if p <= 3 or not _is_prime(p):
+        raise ValueError("p must be a prime above 3")
+    Lp = level(p)
+    out: dict[str, int | None] = {"bertrand": Lp - 1, "nagura": None, "dusart": None}
+    if p >= 29:
+        out["nagura"] = (Lp + 1) // 5
+    if p >= 396738:
+        x = Lp / (25 * log(p) ** 2) + 1 / 3            # dL < x, strictly
+        out["dusart"] = -int(-x // 1) - 1             # ceil(x) - 1
+    out["best"] = min(v for v in out.values() if v is not None)
+    return out
+
+
+def factorial_run(n: int) -> dict[str, int]:
+    """The consecutive primes around n!+2 .. n!+n.  (Corollary 17(i))
+
+    Those n - 1 numbers are composite (n!+k has the factor k), so the
+    primes on either side are at least n apart and the vertex gap
+    between them is at least (n - 1)/3 - for every n, so vertex gaps
+    are unbounded.  Returns that pair and its gap.
+    """
+    if n < 2:
+        raise ValueError("n must be at least 2")
+    f = 1
+    for k in range(2, n + 1):
+        f *= k
+    p = f + 1
+    while not _is_prime(p):
+        p -= 1
+    q = f + n + 1
+    while not _is_prime(q):
+        q += 1
+    return {"n": n, "p": p, "q": q, "d": q - p,
+            "level_gap": level(q) - level(p)}
 
 
 def vertex_gap(p: int, q: int) -> dict[str, int]:
@@ -1082,6 +1141,37 @@ def verify(loud: bool = True) -> bool:
                  g["bound_at_max"]) == row
     check("Corollary 15: the vertex gap is at most Lp - 1", good)
 
+    # Corollary 16 - Nagura and Dusart, far tighter than Bertrand
+    good = True
+    big = [n for n in primes_upto(3_000_000) if n >= 5]
+    for p, q in zip(big, big[1:]):
+        b, dL = vertex_gap_bounds(p), level(q) - level(p)
+        good &= dL <= b["best"]
+        if p >= 396738:
+            good &= q - p <= p / (25 * log(p) ** 2)        # Dusart itself
+    good &= vertex_gap_bounds(23)["nagura"] is None       # 23 to 29 breaks (Lp+1)/5
+    good &= level(29) - level(23) == 2 > (level(23) + 1) / 5
+    # the paper's table: the best proved bound at each record prime
+    good &= [vertex_gap_bounds(p)["best"] for p in (113, 1327, 19609, 155921, 2010733)] \
+        == [7, 88, 1307, 10395, 127]
+    check("Corollary 16: dL <= (Lp + 1)/5, and below Lp/(25 ln^2 p) + 1/3", good)
+
+    # Corollary 17 - vertex gaps are unbounded; dL <= 82 is what recurs
+    good = True
+    for n in range(2, 16):
+        r = factorial_run(n)
+        good &= r["d"] >= n and 3 * r["level_gap"] >= n - 1
+    # d <= 246 forces dL <= 82, and d <= 6 forces dL <= 2: dL is at most
+    # (d + 1)/3 for any two candidates, prime or not, so check them all
+    for p in range(5, 2000):
+        if p % 6 not in (1, 5):
+            continue
+        for d in range(2, 247, 2):
+            if (p + d) % 6 in (1, 5):
+                dL = level(p + d) - level(p)
+                good &= dL <= 82 and (d > 6 or dL <= 2)
+    check("Corollary 17: unbounded above, and d <= 246 gives dL <= 82", good)
+
     # Proposition 6
     good = True
     for p in [q for q in primes if 7 <= q <= 300]:
@@ -1217,6 +1307,8 @@ def _cmd_gaps(first: int, last: int) -> None:
           f" {g['max_at_prime']:,},")
     print(f"  {at / g['max_level_gap']:,.0f} times the gap that occurs there,"
           f" and at most {bound:,} for any pair in this range.")
+    print(f"  Corollary 16 (Nagura, Dusart) proves dL <= {g['best_at_max']:,} there,"
+          f" {g['best_at_max'] / g['max_level_gap']:,.1f} times the gap.")
     print("  The largest above is a measurement: it bounds nothing beyond"
           f" level {last:,}.")
 
