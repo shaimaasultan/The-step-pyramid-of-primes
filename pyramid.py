@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import sys
 from fractions import Fraction
-from math import comb, cos, factorial, hypot, isqrt, log, pi, prod, sin
+from math import atan, atan2, comb, cos, exp, factorial, hypot, isqrt, log, pi, prod, sin
 from typing import Iterator, Sequence
 
 __all__ = [
@@ -37,6 +37,7 @@ __all__ = [
     "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors", "RHIND_2_OVER_N", "mean_split",
     "ulam_number", "diagonal_polynomial", "strike_classes", "spiral_constant",
     "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit", "gaussian_rectangles", "mirror_squares", "line_fit",
+    "gaussian_exponent", "angle_decomposition", "arctan_formula",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -438,6 +439,64 @@ def line_fit(points: list[tuple[int, int]], angle: float, power: float = 2) -> f
     """
     s, c = sin(angle), cos(angle)
     return sum(abs(x * s - y * c) ** power for x, y in points)
+
+
+def gaussian_exponent(p: int) -> tuple[float, float]:
+    """The exponent of p's Gaussian prime: a + bi = e^(r + i theta).  (Section 10)
+
+    For p = 1 mod 4, a + bi is the odd + i even corner of p = a^2 + b^2, so
+    r = (1/2) ln p and theta = arctan(b/a), strictly between 0 and pi/2.  Its
+    eight copies are e^(r + i(+-theta + k pi/2)).  For p = 2 the prime is
+    1 + i, theta = pi/4; for p = 3 mod 4 it is p itself, r = ln p, theta = 0.
+    """
+    if p == 2:
+        return log(2) / 2, pi / 4
+    if p % 4 == 3:
+        return log(p), 0.0
+    (a, b) = max(gaussian_rectangles(p)[0])
+    return log(p) / 2, atan2(b, a)
+
+
+def angle_decomposition(n: int) -> list[tuple[int, int, int]]:
+    """arctan(1/n) as a sum of prime angles, mod pi/2.  (Section 10)
+
+    Returns (p, e, sign) for each p^e exactly dividing n^2 + 1, so that
+    arctan(1/n) = sum of sign * e * theta_p  (mod pi/2), theta_p from
+    gaussian_exponent.  The sign is the strike class: +1 when the corner
+    a + bi divides n + i, that is n = a/b (mod p), and -1 when its
+    conjugate does, n = -a/b.  Only 2 and primes 1 mod 4 divide n^2 + 1.
+    """
+    m, out, q = n * n + 1, [], 2
+    while m > 1:
+        if q * q > m:
+            q = m
+        if m % q == 0:
+            e = 0
+            while m % q == 0:
+                m //= q
+                e += 1
+            if q == 2:
+                out.append((2, e, 1))
+            else:
+                (a, b) = max(gaussian_rectangles(q)[0])
+                out.append((q, e, 1 if (n - a * pow(b, -1, q)) % q == 0 else -1))
+        q += 1
+    return out
+
+
+def arctan_formula(terms: list[tuple[int, int]]) -> bool:
+    """Is sum of c * arctan(1/n) over (c, n) exactly pi/4?  (Section 10)
+
+    Exact, in the Gaussian integers: the product of (n + i)^c, with the
+    conjugate for c < 0, must be a positive multiple of 1 + i.  Euler's
+    [(1, 2), (1, 3)] and Machin's [(4, 5), (-1, 239)] both are.
+    """
+    x, y = 1, 0
+    for c, n in terms:
+        u, v = n, (1 if c > 0 else -1)
+        for _ in range(abs(c)):
+            x, y = x * u - y * v, x * v + y * u
+    return x == y and x > 0
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1840,6 +1899,41 @@ def verify(loud: bool = True) -> bool:
         for k in (1, 2, 3, 4):
             good &= abs(line_fit(disk, t + eps, k) - line_fit(disk, t - eps, k)) < 1e-6 * line_fit(disk, t, k)
     check("Section 9: half squares to the mirror lines, and fitting a line", good)
+
+    # Section 10 - the circles in e^x form
+    good = True
+    for p in primes_upto(5000):
+        r, t = gaussian_exponent(p)
+        if p % 4 == 1:
+            (a, b) = max(gaussian_rectangles(p)[0])
+            good &= 0 < t < pi / 2 and abs(t - pi / 4) > 1e-9
+            z = complex(exp(r) * cos(t), exp(r) * sin(t))
+            good &= abs(z - complex(a, b)) < 1e-8
+            copies = {(round(exp(r) * cos(s * t + k * pi / 2)), round(exp(r) * sin(s * t + k * pi / 2)))
+                      for s in (1, -1) for k in range(4)}
+            good &= copies == set(gaussian_orbit(a, b))
+    good &= [round(gaussian_exponent(p)[1] * 180 / pi, 2) for p in (2, 5, 13, 29, 41, 389)] == \
+        [45.0, 63.43, 33.69, 21.8, 38.66, 30.47]
+    for n in range(1, 3001):
+        d = angle_decomposition(n)
+        good &= prod(q ** e for q, e, _ in d) == n * n + 1
+        s_ = sum(sg * e * gaussian_exponent(q)[1] for q, e, sg in d) - atan(1 / n)
+        good &= abs(s_ - round(s_ / (pi / 2)) * pi / 2) < 1e-9
+        good &= abs(sum(e * log(q) for q, e, _ in d) - log(n * n + 1)) < 1e-9
+    good &= angle_decomposition(239) == [(2, 1, 1), (13, 4, -1)]
+    good &= angle_decomposition(7) == [(2, 1, 1), (5, 2, -1)]
+    formulas = {"Euler": [(1, 2), (1, 3)], "Hutton": [(2, 3), (1, 7)],
+                "Machin": [(4, 5), (-1, 239)], "Gauss": [(12, 18), (8, 57), (-5, 239)]}
+    for terms in formulas.values():
+        good &= arctan_formula(terms)
+        good &= abs(sum(c * atan(1 / n) for c, n in terms) - pi / 4) < 1e-12
+    good &= not arctan_formula([(4, 5), (-1, 238)]) and not arctan_formula([(1, 2), (1, 4)])
+    angles = [gaussian_exponent(p)[1] for p in primes_upto(100000) if p % 4 == 1]
+    bins = [0] * 4
+    for t in angles:
+        bins[min(3, int(t / (pi / 8)))] += 1
+    good &= len(angles) == 4783 and bins == [1191, 1197, 1201, 1194]
+    check("Section 10: the circles in e^x form, angle sums and Machin", good)
 
     # Proposition 6
     good = True
