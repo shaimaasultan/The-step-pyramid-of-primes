@@ -35,6 +35,7 @@ __all__ = [
     "twin_by_forms", "diagonal", "diagonal_is_new", "twin_square_window",
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
     "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors", "RHIND_2_OVER_N", "mean_split",
+    "ulam_number", "diagonal_polynomial", "strike_classes", "spiral_constant",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -236,6 +237,65 @@ def mean_split(p: int, q: int) -> tuple[int, int, int]:
         raise ValueError("p + q must be even")
     m = (p + q) // 2
     return m, p * m, q * m
+
+
+def ulam_number(x: int, y: int) -> int:
+    """The number at (x, y) in Ulam's square spiral.  (Section 9)
+
+    1 sits at the origin and the spiral turns counter-clockwise,
+    2 at (1, 0), 3 at (1, 1), 4 at (0, 1).  Ring k = max(|x|, |y|)
+    ends at its bottom-right corner (k, -k) with (2k + 1)^2.
+    """
+    k = max(abs(x), abs(y))
+    m = (2 * k + 1) ** 2
+    if y == -k:
+        return m - (k - x)
+    if x == -k:
+        return m - 2 * k - (y + k)
+    if y == k:
+        return m - 4 * k - (x + k)
+    return m - 6 * k - (k - y)
+
+
+def diagonal_polynomial(x0: int, y0: int, dx: int, dy: int) -> tuple[int, int, int]:
+    """The quadratic along a diagonal ray of Ulam's spiral.  (Section 9)
+
+    The points (x0 + n dx, y0 + n dy), with dx, dy = +/-1, carry the
+    numbers 4n^2 + bn + c for every n >= n0, once the ray has settled
+    on one side of the rings.  Returns (b, c, n0).
+    """
+    if abs(dx) != 1 or abs(dy) != 1:
+        raise ValueError("a diagonal moves by +/-1 in both directions")
+    u = lambda n: ulam_number(x0 + n * dx, y0 + n * dy)
+    N = 4 * (abs(x0) + abs(y0)) + 8
+    b = u(N + 1) - u(N) - 4 * (2 * N + 1)
+    c = u(N) - 4 * N * N - b * N
+    n0 = N
+    while n0 > 0 and u(n0 - 1) == 4 * (n0 - 1) ** 2 + b * (n0 - 1) + c:
+        n0 -= 1
+    return b, c, n0
+
+
+def strike_classes(b: int, c: int, p: int) -> list[int]:
+    """The steps n mod p at which p divides 4n^2 + bn + c.  (Prop. 19)
+
+    The spiral's version of a zigzag: 16 f(n) = (8n + b)^2 - D with
+    D = b^2 - 16c, so for odd p there are 1 + (D/p) classes, and two
+    classes mirror each other about -b/8, adding up to -b/4 mod p.
+    """
+    return [n for n in range(p) if (4 * n * n + b * n + c) % p == 0]
+
+
+def spiral_constant(b: int, c: int, limit: int = 3000) -> float:
+    """C(f) for f = 4n^2 + bn + c, the product over p <= limit of
+    (1 - rho(p)/p) / (1 - 1/p), rho(p) the number of strike classes.
+    The Bateman-Horn conjecture predicts about C(f) sum 1/log f(n)
+    primes among f(1), ..., f(N).  (Section 9)
+    """
+    out = 1.0
+    for p in primes_upto(limit):
+        out *= (1 - len(strike_classes(b, c, p)) / p) / (1 - 1 / p)
+    return out
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1435,6 +1495,53 @@ def verify(loud: bool = True) -> bool:
             b = pow(p, -1, q)
             good &= Fraction((1 - b * p) // q, p) + Fraction(b, q) == Fraction(1, p * q)
     check("the Rhind table holds the tilts, and chains cross by the CRT", good)
+
+    # Section 9 - the spiral by the same method
+    good = True
+    seen, x, y, k, step, d = {(0, 0): 1}, 0, 0, 1, 1, 0
+    while step <= 61:
+        for _ in range(2):
+            ex, ey = ((1, 0), (0, 1), (-1, 0), (0, -1))[d % 4]
+            for _ in range(step):
+                x, y, k = x + ex, y + ey, k + 1
+                seen[(x, y)] = k
+            d += 1
+        step += 1
+    good &= all(ulam_number(*xy) == v for xy, v in seen.items())
+    rays = {(1, 1): (-2, 1), (-1, 1): (0, 1), (-1, -1): (2, 1), (1, -1): (4, 1)}
+    for (dx, dy), (b, c) in rays.items():
+        good &= diagonal_polynomial(0, 0, dx, dy) == (b, c, 0)
+    for x0 in range(-6, 7):
+        for y0 in range(-6, 7):
+            for dx, dy in rays:
+                b, c, n0 = diagonal_polynomial(x0, y0, dx, dy)
+                good &= all(ulam_number(x0 + n * dx, y0 + n * dy) == 4 * n * n + b * n + c
+                            for n in range(n0, n0 + 300)) and n0 <= 2 * (abs(x0) + abs(y0)) + 2
+    for b, c in [(-2, 1), (0, 1), (2, 1), (2, 41), (0, 3), (2, 3), (0, 15), (2, 5)]:
+        D = b * b - 16 * c
+        for p in primes_upto(400)[1:]:
+            r = strike_classes(b, c, p)
+            leg = 0 if D % p == 0 else (1 if pow(D % p, (p - 1) // 2, p) == 1 else -1)
+            good &= len(r) == 1 + leg
+            if len(r) == 2:
+                good &= (r[0] + r[1] + b * pow(4, -1, p)) % p == 0
+    good &= all(not strike_classes(2, 41, p) for p in primes_upto(40)[1:])
+    good &= all(_is_prime(4 * n * n + 2 * n + 41) for n in range(20)) and 4 * 400 + 40 + 41 == 41 ** 2
+    good &= not any(_is_prime((2 * n + 1) ** 2) for n in range(1, 2000))
+    # the table's rays: first cell, direction, f = 4m^2 + bm + c, first m, primes
+    # among the 4,000 cells from the first one on
+    table = [((20, -20), (-1, -1), 2, 41, 20, 1698), ((-1, 1), (-1, 1), 0, 1, 1, 700),
+             ((-7, -7), (-1, 1), 0, 15, 7, 646), ((1, 1), (1, 1), -2, 1, 1, 582),
+             ((-1, -1), (-1, 1), 0, 3, 1, 580), ((-1, -1), (-1, -1), 2, 1, 1, 566),
+             ((2, -2), (-1, -1), 2, 5, 2, 472), ((1, -1), (-1, -1), 2, 3, 1, 255)]
+    for (x0, y0), (dx, dy), b, c, m0, want in table:
+        f = [ulam_number(x0 + k * dx, y0 + k * dy) for k in range(4000)]
+        good &= f == [4 * m * m + b * m + c for m in range(m0, m0 + 4000)]
+        got = sum(1 for v in f if _is_prime(v))
+        pred = spiral_constant(b, c) * sum(1 / log(v) for v in f)
+        good &= got == want and abs(got - pred) <= 0.03 * pred
+    good &= ulam_number(20, -20) == 41 ** 2
+    check("Section 9: the spiral's diagonals, strike classes and their counts", good)
 
     # Proposition 6
     good = True
