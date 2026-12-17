@@ -8,12 +8,13 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 22 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 60 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
+| [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
 | [`pyramid.py`](pyramid.py) | Reference implementation of every result, with a self-test |
 
-The explorer needs no build step and no network. Open `explorer/index.html` in any browser.
+The explorers need no build step and no network. Open `explorer/index.html` or `explorer/spiral.html` in any browser.
 
 ## The code
 
@@ -107,6 +108,18 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
   of vertex gaps charted beside it, and ask for the largest and smallest vertex gap
   across any range of levels, beside the bounds Corollaries 15 and 16 actually prove,
 - and switch to the mod-30 ring of 8 spokes.
+
+`explorer/spiral.html` does the same for Ulam's spiral (Section 9). It lets you
+
+- click any cell and pick a direction to follow its diagonal, and read its quadratic
+  `4n² + bn + c`, its discriminant, the field `Q(√−k)` it is a norm in, and whether that
+  field factors uniquely,
+- mark the classes a small prime strikes on the ray and check that they add up to `−b/4`,
+- compare the primes in 4,000 cells of the ray with the Bateman–Horn prediction,
+- light the Gaussian primes in the plane and see that, apart from `±1 ± i`, each is
+  even + i·odd or odd + i·even (Proposition 20), with the split of `x² + y²` and its
+  strike classes on `n² + 1`,
+- and run the forward sieve on `n² + 1` and five of the diagonals up to `n = 1,000,000`.
 
 ## How to cite
 

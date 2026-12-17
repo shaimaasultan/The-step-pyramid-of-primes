@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<!--
+  Ulam spiral explorer
+  Copyright (c) 2026 Shaimaa Soltan — MIT License, see LICENSE-CODE.
+
+  Companion to Section 9 of "The step pyramid of primes" by Shaimaa Soltan:
+  the spiral by the same method. Please cite the author if you use this.
+  https://github.com/shaimaasultan/The-step-pyramid-of-primes
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ulam spiral explorer</title>
+<meta name="claude:search" content="An interactive Ulam spiral explorer. Click any cell and a direction to follow a diagonal: see its quadratic 4n^2 + bn + c, its discriminant, the imaginary quadratic field it is a norm in, the classes each small prime strikes and their mirror sum, the Bateman-Horn constant and the prime count along the ray against the prediction. A Gaussian integer plane shows the parity rule for Gaussian primes, and a strike-forward sieve finds the primes n^2 + 1 as the Gaussian primes n + i.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15120d);--ink:light-dark(#20160c,#f1e6d0);--mut:light-dark(#6d6253,#a89a83);
+--band:light-dark(#e2b45c,#2a2010);--bandink:light-dark(#20160c,#f1d9a4);
+--line:light-dark(#d9cdb8,#3a3226);--panel:light-dark(#faf5ea,#1d1912);
+--pr:light-dark(#1f45c9,#86a2ff);--fp:light-dark(#d81b60,#ff6f9f);
+--tw:light-dark(#d2601a,#ff9a5c);--co:light-dark(#0e7f62,#45c9a5);--base:light-dark(#b07a12,#d9a640);--ev:light-dark(#ece4d4,#2b251c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:var(--bandink)}
+header a{color:inherit}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px)}
+header p{max-width:70ch;margin:0;font-size:17px}
+.figs{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:22px}
+.figs div{font-size:14px}.figs b{display:block;font:600 clamp(26px,3.5vw,36px)/1.1 Inter,sans-serif}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:28px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+canvas{width:100%;display:block;touch-action:manipulation;cursor:crosshair;border-radius:10px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c);border:1px solid var(--line)}
+aside{display:grid;gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.box h3{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+label:first-of-type{margin-top:0}
+input,select,button{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 10px}
+input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--pr)}
+button{cursor:pointer;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding-inline:16px}
+button.alt{background:var(--bg);color:var(--ink);border-color:var(--line)}
+button[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:var(--bg)}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px;margin:6px 0 0;cursor:pointer}
+.chk input{min-height:0;width:22px;height:22px;margin:0;accent-color:var(--pr)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{flex:1 1 90px;width:90px}
+.dirs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dirs button{padding:4px;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-height:36px;padding:4px 12px;font-weight:500;font-size:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.big{font:600 26px/1.15 Inter,sans-serif;margin-bottom:8px}
+.pr{color:var(--pr)}.fp{color:var(--fp)}
+.sec{border-top:1px solid var(--line)}
+.ctw{overflow-x:auto;margin-top:12px}
+.ct{border-collapse:collapse;font-size:14px;min-width:100%}
+.ct th,.ct td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ct th:first-child,.ct td:first-child{text-align:left}
+.ct thead th{color:var(--mut);font-weight:500}
+.ct tbody tr:last-child td{border-bottom:none}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+p{max-width:72ch}
+code{font-size:.92em}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Ulam spiral explorer</h1>
+<p>The integers wound on a square spiral, 1 at the centre. Every diagonal ray carries a quadratic 4n² + bn + c, and each prime strikes it in zero, one or two mirrored classes, as each prime's zigzag strikes the levels of the <a href="index.html">step pyramid</a>. Pick a cell and a direction to follow its diagonal. This is Section 9 of the paper.</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<section class="band"><div class="in main">
+<div>
+<canvas id="cv" role="img" aria-label="Ulam spiral with primes lit and the chosen diagonal marked"></canvas>
+<div class="key">
+<span style="--c:var(--pr)">Prime</span>
+<span style="--c:var(--ev)">Not prime</span>
+<span style="--c:var(--tw)">Chosen diagonal</span>
+<span style="--c:var(--fp)">Struck by the chosen prime</span>
+</div>
+</div>
+<aside>
+<div class="box">
+<h3>Diagonal</h3>
+<label for="rad">Rings shown: <span id="radV"></span></label>
+<input type="range" id="rad" min="6" max="60" value="24">
+<label>Start cell (x, y)</label>
+<div class="row"><input id="cx" type="number" aria-label="x" value="0"><input id="cy" type="number" aria-label="y" value="0"></div>
+<label>Direction</label>
+<div class="dirs" id="dirs" role="group" aria-label="Direction of the ray">
+<button class="alt" data-d="-1,1" aria-label="Up and left">↖</button>
+<button class="alt" data-d="1,1" aria-label="Up and right">↗</button>
+<button class="alt" data-d="-1,-1" aria-label="Down and left">↙</button>
+<button class="alt" data-d="1,-1" aria-label="Down and right">↘</button>
+</div>
+<label for="sp">Mark the strikes of</label>
+<select id="sp"><option value="0">Nothing</option><option>3</option><option>5</option><option>7</option><option>11</option><option>13</option><option>17</option><option>19</option><option>41</option></select>
+<p class="note">Click any cell to start there. The rays of the paper's table:</p>
+<div class="chips" id="presets"></div>
+</div>
+<div class="box" id="det" aria-live="polite"></div>
+</aside>
+</div></section>
+
+<section class="band sec"><div class="in main">
+<div>
+<h2>The Gaussian integers</h2>
+<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1.</p>
+<canvas id="gv" role="img" aria-label="Gaussian integer plane with Gaussian primes lit"></canvas>
+<div class="key">
+<span style="--c:var(--pr)">Gaussian prime</span>
+<span style="--c:var(--fp)">±1 ± i, the only same-parity primes</span>
+<span style="--c:var(--co)">n + i with n² + 1 prime</span>
+<span style="--c:var(--ev)">Opposite parity, not prime</span>
+</div>
+</div>
+<aside>
+<div class="box">
+<h3>Plane</h3>
+<label for="grad">Show |x|, |y| up to <span id="gradV"></span></label>
+<input type="range" id="grad" min="8" max="80" value="30">
+<label class="chk" for="gpar"><input type="checkbox" id="gpar" checked> Shade the candidates (opposite parity)</label>
+<label class="chk" for="gline"><input type="checkbox" id="gline" checked> Mark the line n + i</label>
+</div>
+<div class="box" id="gdet" aria-live="polite"></div>
+</aside>
+</div></section>
+
+<section class="band sec"><div class="in">
+<h2>A sieve by striking forward</h2>
+<p>Write v[n] = f(n) and walk n once. At each turn v[n] holds what no earlier prime removed: if it is still f(n), then f(n) is prime. Each prime found then strikes its two mirrored classes, n and −b/a − n mod p, from there on. For n² + 1 what is left at a turn is always 1 or a single prime, the norm of a Gaussian prime, so no large number is ever tested.</p>
+<form id="sf" class="row" style="max-width:720px" autocomplete="off">
+<select id="sfp" aria-label="Polynomial">
+<option value="1,0,1">n² + 1</option>
+<option value="4,2,41">4n² + 2n + 41</option>
+<option value="4,0,1">4n² + 1</option>
+<option value="4,-2,1">4n² − 2n + 1</option>
+<option value="4,2,3">4n² + 2n + 3</option>
+<option value="4,0,15">4n² + 15</option>
+</select>
+<select id="sfn" aria-label="Up to n">
+<option value="10000">n ≤ 10,000</option><option value="100000" selected>n ≤ 100,000</option><option value="1000000">n ≤ 1,000,000</option>
+</select>
+<button>Run the sieve</button>
+</form>
+<div class="figs" id="sfig" style="margin-top:18px"></div>
+<p class="note" id="snote"></p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('en-US');
+const CLASS1=new Set([1,2,3,7,11,19,43,67,163]);
+
+/* ---------- arithmetic ---------- */
+function sieveTo(N){const s=new Uint8Array(N+1);s[0]=s[1]=1;for(let i=2;i*i<=N;i++)if(!s[i])for(let j=i*i;j<=N;j+=i)s[j]=1;return s}
+const SMALL=sieveTo(200000);
+const PL=[];for(let i=2;i<=200000;i++)if(!SMALL[i])PL.push(i);
+function mulmod(a,b,m){return Number(BigInt(a)*BigInt(b)%BigInt(m))}
+function powmod(b,e,m){let r=1;b%=m;while(e>0){if(e&1)r=mulmod(r,b,m);b=mulmod(b,b,m);e=Math.floor(e/2)}return r}
+function isPrime(n){                       // deterministic for n < 3.3e24; here n < 2^53
+  if(n<2)return false;if(n<=200000)return !SMALL[n];
+  for(const p of [2,3,5,7,11,13,17,19,23,29,31,37])if(n%p==0)return n==p;
+  let d=n-1,r=0;while(d%2==0){d/=2;r++}
+  for(const a of [2,3,5,7,11,13,17,19,23,29,31,37]){let x=powmod(a,d,n);if(x==1||x==n-1)continue;let ok=false;
+    for(let i=1;i<r;i++){x=mulmod(x,x,n);if(x==n-1){ok=true;break}}if(!ok)return false}
+  return true}
+const mod=(a,m)=>((a%m)+m)%m;
+function inv(a,m){let [g,x,y]=[m,0,1],aa=mod(a,m);let t,q,r0=m,r1=aa,s0=0,s1=1;while(r1){q=Math.floor(r0/r1);[r0,r1]=[r1,r0-q*r1];[s0,s1]=[s1,s0-q*s1]}return mod(s0,m)}
+
+/* ---------- the spiral (pyramid.py: ulam_number, diagonal_polynomial) ---------- */
+function ulam(x,y){const k=Math.max(Math.abs(x),Math.abs(y)),m=(2*k+1)**2;
+  if(y==-k)return m-(k-x);if(x==-k)return m-2*k-(y+k);if(y==k)return m-4*k-(x+k);return m-6*k-(k-y)}
+function diag(x0,y0,dx,dy){const u=n=>ulam(x0+n*dx,y0+n*dy),N=4*(Math.abs(x0)+Math.abs(y0))+8;
+  const b=u(N+1)-u(N)-4*(2*N+1),c=u(N)-4*N*N-b*N;let n0=N;
+  while(n0>0&&u(n0-1)==4*(n0-1)**2+b*(n0-1)+c)n0--;return {b,c,n0}}
+function strikes(b,c,p){const r=[];for(let n=0;n<p;n++)if(mod(4*n*n+b*n+c,p)==0)r.push(n);return r}
+function constC(b,c){let C=1;for(const p of PL){if(p>3000)break;C*=(1-strikes(b,c,p).length/p)/(1-1/p)}return C}
+function sqfree(k){let d=k;for(let q=2;q*q<=d;q++)while(d%(q*q)==0)d/=q*q;return d}
+
+/* ---------- colours from CSS ---------- */
+const probe=document.createElement('i');document.body.appendChild(probe);
+function col(v){probe.style.color=`var(${v})`;return getComputedStyle(probe).color}
+let C={};function readColors(){for(const v of ['--pr','--fp','--tw','--co','--ev','--ink','--mut','--bg','--line','--panel'])C[v]=col(v)}
+
+/* ---------- spiral view ---------- */
+const st={R:24,x:0,y:0,dx:1,dy:1,p:0};
+const cv=$('cv');
+function sizeCanvas(c,cells){const w=c.clientWidth||c.parentElement.clientWidth,dpr=devicePixelRatio||1;
+  c.width=Math.round(w*dpr);c.height=Math.round(w*dpr);c.style.height=w+'px';const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);return {g,w,s:w/cells}}
+function ray(){const D=diag(st.x,st.y,st.dx,st.dy);
+  const start=D.n0+((st.x+D.n0*st.dx==0&&st.y+D.n0*st.dy==0)?1:0);
+  // reduced form 4m^2 + b'm + c' with m = n + s and b' in {-2,0,2,4}
+  const br=mod(D.b+2,8)-2,s=(D.b-br)/8,cr=4*s*s-D.b*s+D.c;
+  return {...D,start,br,s,cr}}
+function draw(){
+  const R=st.R,cells=2*R+1,{g,w,s}=sizeCanvas(cv,cells);
+  g.fillStyle=C['--bg'];g.fillRect(0,0,w,w);
+  const r=ray(),on=new Set(),hit=new Set();
+  for(let n=r.n0;;n++){const x=st.x+n*st.dx,y=st.y+n*st.dy;if(Math.abs(x)>R||Math.abs(y)>R)break;const key=x+','+y;on.add(key);
+    if(st.p&&mod(4*n*n+r.b*n+r.c,st.p)==0)hit.add(key)}
+  const pad=s>9?1:0;
+  for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){
+    const v=ulam(x,y),px=(x+R)*s,py=(R-y)*s,key=x+','+y,pr=isPrime(v);
+    g.fillStyle=hit.has(key)?C['--fp']:pr?C['--pr']:C['--ev'];g.fillRect(px+pad,py+pad,s-2*pad,s-2*pad);
+    if(on.has(key)&&!hit.has(key)){g.strokeStyle=C['--tw'];g.lineWidth=Math.max(2,s/6);g.strokeRect(px+g.lineWidth/2,py+g.lineWidth/2,s-g.lineWidth,s-g.lineWidth)}
+    if(s>=26){g.fillStyle=pr||hit.has(key)?C['--bg']:C['--mut'];g.font=`${Math.min(13,s/3.2)}px Inter,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(v,px+s/2,py+s/2)}}
+  const px=(st.x+R)*s,py=(R-st.y)*s;g.strokeStyle=C['--ink'];g.lineWidth=3;g.strokeRect(px+1.5,py+1.5,s-3,s-3);
+  details(r)}
+function details(r){
+  const {b,c,n0,start,br,s,cr}=r,D=b*b-16*c,beta=br/2,k=4*cr-beta*beta,d=sqfree(k),vx=s?'m':'n';
+  const vals=[];for(let n=start;n<start+4000;n++)vals.push(4*n*n+b*n+c);
+  let cnt=0,sum=0;for(const v of vals){if(isPrime(v))cnt++;sum+=1/Math.log(v)}
+  const Cf=constC(b,c),pred=Cf*sum;
+  const term=(a,x)=>a==0?'':`${a<0?' − ':' + '}${Math.abs(a)==1?'':Math.abs(a)}${x}`;
+  const poly=(bb,cc,x)=>`4${x}²${term(bb,x)}${cc<0?' − ':' + '}${Math.abs(cc)}`;
+  const sk=[3,5,7,11,13].map(p=>strikes(b,c,p).length).join(', ');
+  const fld=d==1?'Q(i), Gaussian':d==3?'Q(√−3), Eisenstein':`Q(√−${d})`;
+  let pline='';
+  if(st.p){const rs=strikes(b,c,st.p);
+    pline=`<dt>${st.p} strikes</dt><dd>${rs.length?'n ≡ '+rs.join(', ')+' (mod '+st.p+')':'never'}${rs.length==2?`; ${rs[0]} + ${rs[1]} ≡ ${mod(rs[0]+rs[1],st.p)} ≡ −b/4`:''}</dd>`}
+  $('det').innerHTML=`<div class="big">${poly(b,c,'n')}</div>
+  <dl><dt>Start</dt><dd>${fmt(ulam(st.x,st.y))} at (${st.x}, ${st.y}), going ${['↖','↗','↙','↘'][[[-1,1],[1,1],[-1,-1],[1,-1]].findIndex(q=>q[0]==st.dx&&q[1]==st.dy)]}</dd>
+  <dt>Holds from</dt><dd>n = ${n0}${n0?' (the cells before lie on other sides of the rings)':''}</dd>
+  ${s?`<dt>Shifted</dt><dd>${poly(br,cr,'m')}, m = n ${s<0?'− '+(-s):'+ '+s}</dd>`:''}
+  <dt>D = b² − 16c</dt><dd>${fmt(D)}${Number.isInteger(Math.sqrt(D))&&D>=0?' — a square: few or no primes (Cor. 18)':''}</dd>
+  <dt>As a norm</dt><dd>4f = (4${vx}${beta==0?'':beta<0?' − '+(-beta):' + '+beta})² ${k<0?'− '+fmt(-k):'+ '+fmt(k)}${k>0?`, in ${fld}`:''}</dd>
+  ${k>0?`<dt>Unique factorization</dt><dd>${CLASS1.has(d)?'yes':'no'}</dd>`:''}
+  <dt>Classes struck by 3, 5, 7, 11, 13</dt><dd>${sk}</dd>
+  ${pline}
+  <dt>C(f)</dt><dd>${Cf.toFixed(2)}</dd>
+  <dt>Primes in 4,000 cells</dt><dd><span class="pr">${fmt(cnt)}</span> against ${fmt(Math.round(pred))} predicted (${((cnt-pred)/pred*100).toFixed(1)}%)</dd></dl>
+  <p class="note">The prediction is the Bateman–Horn conjecture, unproved for every quadratic; the strike classes are proved (Proposition 19).</p>`}
+function setDir(dx,dy){st.dx=dx;st.dy=dy;document.querySelectorAll('#dirs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==dx+','+dy))}
+function go(x,y,dx,dy){st.x=x;st.y=y;$('cx').value=x;$('cy').value=y;if(dx!==undefined)setDir(dx,dy);
+  const need=Math.max(Math.abs(x),Math.abs(y))+2;if(need>st.R){st.R=Math.min(60,need);$('rad').value=st.R;$('radV').textContent=st.R}draw()}
+$('rad').oninput=e=>{st.R=+e.target.value;$('radV').textContent=st.R;draw()};
+$('radV').textContent=st.R;
+$('cx').onchange=$('cy').onchange=()=>go(Math.round(+$('cx').value||0),Math.round(+$('cy').value||0));
+document.querySelectorAll('#dirs button').forEach(b=>b.onclick=()=>{const [dx,dy]=b.dataset.d.split(',').map(Number);setDir(dx,dy);draw()});
+$('sp').onchange=e=>{st.p=+e.target.value;draw()};
+cv.onclick=e=>{const rc=cv.getBoundingClientRect(),cells=2*st.R+1,s=rc.width/cells;
+  go(Math.floor((e.clientX-rc.left)/s)-st.R,st.R-Math.floor((e.clientY-rc.top)/s))};
+const PRESETS=[['4m² + 2m + 41 (Euler)',20,-20,-1,-1],['4m² + 1',0,0,-1,1],['4m² + 15',-7,-7,-1,1],['4m² − 2m + 1',0,0,1,1],
+  ['4m² + 3',-1,-1,-1,1],['4m² + 2m + 1',0,0,-1,-1],['4m² + 2m + 5',2,-2,-1,-1],['4m² + 2m + 3',1,-1,-1,-1],['(2n + 1)², squares',0,0,1,-1]];
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button class="alt" data-i="${i}">${p[0]}</button>`).join('');
+document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{const p=PRESETS[+b.dataset.i];go(p[1],p[2],p[3],p[4])});
+
+/* ---------- Gaussian plane (pyramid.py: gaussian_candidate) ---------- */
+const gst={R:30,par:true,line:true,sel:[2,1]};
+const gv=$('gv');
+function gprime(x,y){if(x==0||y==0){const m=Math.abs(x||y);return isPrime(m)&&m%4==3}return isPrime(x*x+y*y)}
+function gdraw(){
+  const R=gst.R,cells=2*R+1,{g,w,s}=sizeCanvas(gv,cells);
+  g.fillStyle=C['--bg'];g.fillRect(0,0,w,w);const pad=s>8?1:0;
+  for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){
+    const px=(x+R)*s,py=(R-y)*s,opp=mod(x-y,2)==1,gp=gprime(x,y);
+    let f=null;
+    if(gp)f=(Math.abs(x)==1&&Math.abs(y)==1)?C['--fp']:(gst.line&&y==1&&x>0)?C['--co']:C['--pr'];
+    else if(gst.par&&opp)f=C['--ev'];
+    if(f){g.fillStyle=f;g.fillRect(px+pad,py+pad,s-2*pad,s-2*pad)}}
+  g.strokeStyle=C['--mut'];g.lineWidth=1;g.beginPath();g.moveTo(0,R*s+s/2);g.lineTo(w,R*s+s/2);g.moveTo(R*s+s/2,0);g.lineTo(R*s+s/2,w);g.stroke();
+  if(gst.line){g.strokeStyle=C['--co'];g.setLineDash([4,4]);g.beginPath();g.moveTo(0,(R-1)*s+s/2);g.lineTo(w,(R-1)*s+s/2);g.stroke();g.setLineDash([])}
+  const [sx,sy]=gst.sel;if(Math.abs(sx)<=R&&Math.abs(sy)<=R){g.strokeStyle=C['--ink'];g.lineWidth=3;g.strokeRect((sx+R)*s+1.5,(R-sy)*s+1.5,s-3,s-3)}
+  gdetails()}
+function gdetails(){
+  const [x,y]=gst.sel,N=x*x+y*y,opp=mod(x-y,2)==1,gp=gprime(x,y);
+  const z=`${x}${y<0?' − ':' + '}${Math.abs(y)==1?'':Math.abs(y)}i`;
+  let why;
+  if(!opp&&!(x==0&&y==0))why=mod(x,2)==0?'even + i·even: divisible by 2 = −i(1 + i)², never prime':(Math.abs(x)==1&&Math.abs(y)==1?'odd + i·odd, and one of ±1 ± i: prime, of norm 2':'odd + i·odd: divisible by 1 + i, not prime');
+  else why=opp?'opposite parity: a candidate':'zero';
+  let extra='';
+  if(N>2&&isPrime(N)&&N%4==1){let a=0,b=0;for(a=1;a*a<N;a++){b=Math.round(Math.sqrt(N-a*a));if(a*a+b*b==N)break}
+    const r=mod(a*inv(b,N),N);extra=`<dt>Splits</dt><dd>${N} = (${a} + ${b}i)(${a} − ${b}i)</dd><dt>Strikes n² + 1 at</dt><dd>n ≡ ${Math.min(r,N-r)}, ${Math.max(r,N-r)} (mod ${N})</dd>`}
+  if(y==1||y==-1)extra+=`<dt>n² + 1</dt><dd>${fmt(x*x+1)}, ${isPrime(x*x+1)?'<span class="pr">prime</span>':'not prime'}</dd>`;
+  $('gdet').innerHTML=`<div class="big">${z}</div><dl><dt>Norm</dt><dd>${fmt(N)}</dd><dt>Parity</dt><dd>${why}</dd>
+  <dt>Gaussian prime</dt><dd>${gp?'<span class="pr">yes</span>':'no'}</dd>${extra}</dl>
+  <p class="note">Click a point. A candidate need not be prime: 3 + 4i has opposite parity and norm 25.</p>`}
+$('grad').oninput=e=>{gst.R=+e.target.value;$('gradV').textContent=gst.R;gdraw()};$('gradV').textContent=gst.R;
+$('gpar').onchange=e=>{gst.par=e.target.checked;gdraw()};$('gline').onchange=e=>{gst.line=e.target.checked;gdraw()};
+gv.onclick=e=>{const rc=gv.getBoundingClientRect(),cells=2*gst.R+1,s=rc.width/cells;
+  gst.sel=[Math.floor((e.clientX-rc.left)/s)-gst.R,gst.R-Math.floor((e.clientY-rc.top)/s)];gdraw()};
+
+/* ---------- strike-forward sieve (pyramid.py: strike_sieve) ---------- */
+function strikeSieve(a,b,c,limit){
+  const f=n=>a*n*n+b*n+c,v=new Float64Array(limit+1);for(let n=0;n<=limit;n++)v[n]=f(n);
+  const found=[],top=f(limit);
+  for(let n=0;n<=limit;n++){
+    let rest=v[n];if(rest==1)continue;
+    let prime=(b==0&&rest<4*n*n)||isPrime(rest);
+    if(prime&&rest==f(n))found.push(n);
+    const ps=[];let q=2;
+    while(!prime){while(q*q<=rest&&rest%q)q++;ps.push(q);while(rest%q==0)rest/=q;prime=rest==1||isPrime(rest)}
+    if(rest>1)ps.push(rest);
+    for(const p of ps){if(p>top)continue;
+      const cls=new Set();
+      if((2*a)%p)for(const r of [n%p,mod(-b*inv(a,p)-n,p)])cls.add(r);else for(let r=0;r<p;r++)if(mod(f(r),p)==0)cls.add(r);
+      for(const r of cls){let m=r>n?r:r+p*(Math.floor((n-r)/p)+1);for(;m<=limit;m+=p)while(v[m]%p==0)v[m]/=p}}}
+  return found}
+function srun(){
+  const [a,b,c]=$('sfp').value.split(',').map(Number),N=+$('sfn').value;
+  const t0=performance.now(),F=strikeSieve(a,b,c,N),ms=performance.now()-t0;
+  let Cf=1;for(const p of PL){if(p>20000)break;let rho=0;if(p==2){for(let r=0;r<2;r++)if(mod(a*r*r+b*r+c,2)==0)rho++}else{const D=mod(b*b-4*a*c,p);rho=D==0?1:(powmod(D,(p-1)/2,p)==1?2:0);if(a%p==0)rho=strikesGen(a,b,c,p)}Cf*=(1-rho/p)/(1-1/p)}
+  let sum=0;for(let n=1;n<=N;n++){const v=a*n*n+b*n+c;if(v>1)sum+=1/Math.log(v)}
+  const pred=Cf*sum;
+  $('sfig').innerHTML=`<div><b>${fmt(F.length)}</b>primes found, n ≤ ${fmt(N)}</div><div><b>${fmt(Math.round(pred))}</b>predicted, C ≈ ${Cf.toFixed(4)}</div><div><b>${ms.toFixed(0)} ms</b>for one walk</div>`;
+  $('snote').innerHTML=`First values of n: ${F.slice(0,16).join(', ')} … The difference from the prediction is ${((F.length-pred)/pred*100).toFixed(2)}%. `+
+    (a==1&&b==0?'Each one is a Gaussian prime n + i; every n but 1 is even, as Proposition 20 requires.':b==0&&c==15?'At n = 0 the primes 3 and 5 strike together, f(0) = 15, and that turn is factored.':'');}
+function strikesGen(a,b,c,p){let r=0;for(let n=0;n<p;n++)if(mod(a*n*n+b*n+c,p)==0)r++;return r}
+$('sf').onsubmit=e=>{e.preventDefault();$('sfig').innerHTML='<div><b>…</b>running the walk</div>';$('snote').textContent='';setTimeout(srun,30)};
+
+/* ---------- start ---------- */
+function all(){readColors();draw();gdraw()}
+$('figs').innerHTML=`<div><b>4n² + bn + c</b>on every diagonal</div><div><b>0, 1 or 2</b>classes struck by each prime</div><div><b>±1 ± i</b>the only same-parity Gaussian primes</div>`;
+readColors();setDir(1,1);
+addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(all,120)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+go(20,-20,-1,-1);gdraw();srun();
+window.spiralTest={ulam,diag,strikes,constC,strikeSieve,isPrime,ray,st};
+}
+</script>
+</body>
+</html>
