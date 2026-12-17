@@ -36,7 +36,7 @@ __all__ = [
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
     "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors", "RHIND_2_OVER_N", "mean_split",
     "ulam_number", "diagonal_polynomial", "strike_classes", "spiral_constant",
-    "diagonal_field", "strike_sieve", "gaussian_candidate",
+    "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -379,6 +379,18 @@ def gaussian_candidate(x: int, y: int) -> bool:
     Gaussian 6k +/- 1: a candidate, not a test (3 + 4i has norm 25).
     """
     return (x - y) % 2 == 1
+
+
+def gaussian_orbit(x: int, y: int) -> list[tuple[int, int]]:
+    """The copies of x + yi under the 8 symmetries of the square.
+
+    Sign changes and the diagonal flip y + xi = i(x - yi) are units times
+    conjugates, so all of them are prime together (Corollary 19).  There
+    are 8 copies, or 4 when x + yi lies on an axis or a diagonal.  The
+    flip swaps even + i odd with odd + i even.
+    """
+    return sorted({(sx * a, sy * b) for a, b in ((x, y), (y, x))
+                   for sx in (1, -1) for sy in (1, -1)})
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1684,6 +1696,34 @@ def verify(loud: bool = True) -> bool:
                       "even-even": 0}
     good &= gaussian_candidate(3, 4) and not gprime(3, 4)
     check("Section 9: diagonals as x^2 + k, the Gaussian sieve and parity", good)
+
+    # Corollary 19: the diagonal flip
+    good = True
+    gp = {(x, y) for x in range(-60, 61) for y in range(-60, 61) if gprime(x, y)}
+    good &= all(set(gaussian_orbit(x, y)) <= gp for x, y in gp)
+    sizes = {}
+    for x, y in gp:
+        n = len(gaussian_orbit(x, y))
+        sizes[n] = sizes.get(n, 0) + 1
+    good &= sizes == {8: 2464, 4: 40}
+    small = sorted((x, y) for x, y in gp if len(gaussian_orbit(x, y)) == 4)
+    good &= sorted(abs(x or y) for x, y in small if x == 0 or y == 0) == sorted(
+        [q for q in primes_upto(60) if q % 4 == 3] * 4)
+    good &= {(abs(x), abs(y)) for x, y in small if x and y} == {(1, 1)}
+    eo = sum(1 for x, y in gp if x % 2 == 0 and y % 2)
+    oe = sum(1 for x, y in gp if x % 2 and y % 2 == 0)
+    good &= eo == oe == 1250
+    good &= all(gaussian_candidate(x, y) == gaussian_candidate(y, x) for x, y in gp)
+    for p in primes_upto(5000)[1:]:
+        if p % 4 == 1:
+            x = next(x for x in range(1, isqrt(p) + 1) if isqrt(p - x * x) ** 2 == p - x * x)
+            y = isqrt(p - x * x)
+            for a, b in ((x, y), (y, x)):        # a + bi and its flip
+                n = a * pow(b, -1, p) % p          # where a + bi divides n + i
+                good &= (n * a + b) % p == 0 and (a - n * b) % p == 0
+            good &= y * pow(x, -1, p) % p == -x * pow(y, -1, p) % p
+    good &= (2 * pow(3, -1, 13) % 13, 3 * pow(2, -1, 13) % 13) == (5, 8)
+    check("Corollary 19: the diagonal flip of the Gaussian primes", good)
 
     # Proposition 6
     good = True
