@@ -37,6 +37,7 @@ __all__ = [
     "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors", "RHIND_2_OVER_N", "mean_split",
     "ulam_number", "diagonal_polynomial", "strike_classes", "spiral_constant",
     "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit", "gaussian_rectangles", "mirror_squares", "line_fit",
+    "is_gaussian_prime", "mirror_match",
     "gaussian_exponent", "angle_decomposition", "arctan_formula",
     "odd_factorial_quotient", "factorial_formula", "wilson_root", "gaussian_gcd",
     "jacobi", "mirror_plane", "mirror_test", "strong_test", "circle_test", "wilson_test", "prime_check",
@@ -441,6 +442,39 @@ def line_fit(points: list[tuple[int, int]], angle: float, power: float = 2) -> f
     """
     s, c = sin(angle), cos(angle)
     return sum(abs(x * s - y * c) ** power for x, y in points)
+
+
+def is_gaussian_prime(x: int, y: int) -> bool:
+    """x + yi is a Gaussian prime: on an axis, |x + y| is a prime 3 mod 4; else x^2 + y^2 is prime."""
+    x, y = abs(x), abs(y)
+    if x == 0 or y == 0:
+        return _is_prime(x + y) and (x + y) % 4 == 3
+    return _is_prime(x * x + y * y)
+
+
+def mirror_match(line: str, c: float = 0, R: int = 40) -> float:
+    """Percent (2c a whole number) of Gaussian primes in |x|, |y| <= R whose mirror image in a line is prime.
+
+    line "x" is the vertical line x = c, "y" the horizontal line y = c,
+    "y=x" the line y = x + c and "y=-x" the line y = -x + c.  Only the
+    axes and the diagonals through 0 give 100.  A line at a multiple of 5
+    (and, more weakly, of 13, 17, ...) is a partial mirror: it keeps which
+    points have a norm divisible by 5, though not which are prime.  (Remark
+    after Corollary 19.)
+    """
+    flip = {"x": lambda x, y: (2 * c - x, y), "y": lambda x, y: (x, 2 * c - y),
+            "y=x": lambda x, y: (y - c, x + c), "y=-x": lambda x, y: (c - y, c - x)}[line]
+    hit = total = 0
+    for x in range(-R, R + 1):
+        for y in range(-R, R + 1):
+            if not is_gaussian_prime(x, y):
+                continue
+            u, v = (int(t) for t in flip(x, y))              # 2c is a whole number
+            if max(abs(u), abs(v)) > R:
+                continue
+            total += 1
+            hit += is_gaussian_prime(u, v)
+    return round(100 * hit / total, 1)
 
 
 def gaussian_exponent(p: int) -> tuple[float, float]:
@@ -2073,6 +2107,22 @@ def verify(loud: bool = True) -> bool:
         for k in (1, 2, 3, 4):
             good &= abs(line_fit(disk, t + eps, k) - line_fit(disk, t - eps, k)) < 1e-6 * line_fit(disk, t, k)
     check("Section 9: half squares to the mirror lines, and fitting a line", good)
+
+    # Remark after Corollary 19: the partial mirror lines
+    good = all(mirror_match(*l) == 100.0 for l in (("x", 0), ("y", 0), ("y=x", 0), ("y=-x", 0)))
+    strong = [mirror_match("x", c) for c in (5, 10, 15, 30)] + [mirror_match("y=x", c) for c in (10, 30)]
+    weak = [mirror_match("x", c) for c in (1, 2, 3, 4, 6)]
+    good &= min(strong) > 55 and max(weak) < 40
+    good &= all(mirror_match("x", c) < 1 for c in (0.5, 1.5, 2.5))
+    far = {c: mirror_match("x", c, 150) for c in (3, 5, 7, 13, 21, 65, 85)}
+    good &= far[65] > far[85] > far[5] > 40 > 29 > max(far[3], far[7], far[13], far[21])
+    for q in (5, 13, 17):                       # q | c keeps q | x^2 + y^2, for every point
+        for c in (q, 2 * q, 3 * q):
+            good &= all(((x * x + y * y) % q == 0) == (((2 * c - x) ** 2 + y * y) % q == 0)
+                        for x in range(-40, 41) for y in range(-40, 41))
+    share = {q: sum((x * x + y * y) % q == 0 for x in range(q) for y in range(q)) for q in (3, 5, 7, 13, 17)}
+    good &= share == {3: 1, 5: 9, 7: 1, 13: 25, 17: 33}            # 2q - 1 of q^2 when q splits, 1 when not
+    check("Corollary 19 remark: only four exact mirror lines, and the partial ones at 5k", good)
 
     # Section 10 - the circles in e^x form
     good = True

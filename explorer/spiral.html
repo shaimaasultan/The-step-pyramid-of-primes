@@ -118,7 +118,7 @@ code{font-size:.92em}
 <section class="band sec"><div class="in main">
 <div>
 <h2>The Gaussian integers</h2>
-<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern. Counted on the grid, every prime is a whole number and a half from each mirror line: odd to both diagonals, and even to one axis and odd to the other. Each point is also e^(½ ln N + iθ): the norm N picks its circle and the angle θ its place on it, and multiplying points adds these exponents (Section 10). For a prime norm p ≡ 1 (mod 4) it also shows Wilson's factorial ((p − 1)/2)! mod p, a square root of −1, and where Euclid's algorithm takes it on the circle (Section 11). Each prime p = a² + b² gives two rectangles: ±a ± bi with odd + i·even corners, and its quarter turn ±b ± ai with even + i·odd corners. Show one parity class at a time: the odd + i·even primes, turned by 90°, are the even + i·odd ones, and with ±1 ± i the two draw the whole plane.</p>
+<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern. Counted on the grid, every prime is a whole number and a half from each mirror line: odd to both diagonals, and even to one axis and odd to the other. Each point is also e^(½ ln N + iθ): the norm N picks its circle and the angle θ its place on it, and multiplying points adds these exponents (Section 10). The partial mirror lines at multiples of 5 keep which norms are multiples of 5, though not which points are prime. For a prime norm p ≡ 1 (mod 4) it also shows Wilson's factorial ((p − 1)/2)! mod p, a square root of −1, and where Euclid's algorithm takes it on the circle (Section 11). Each prime p = a² + b² gives two rectangles: ±a ± bi with odd + i·even corners, and its quarter turn ±b ± ai with even + i·odd corners. Show one parity class at a time: the odd + i·even primes, turned by 90°, are the even + i·odd ones, and with ±1 ± i the two draw the whole plane.</p>
 <canvas id="gv" role="img" aria-label="Gaussian integer plane with Gaussian primes lit"></canvas>
 <div class="key">
 <span style="--c:var(--pr)">Gaussian prime</span>
@@ -137,6 +137,7 @@ code{font-size:.92em}
 <label class="chk" for="gpar"><input type="checkbox" id="gpar" checked> Shade the candidates (opposite parity)</label>
 <label class="chk" for="gline"><input type="checkbox" id="gline" checked> Mark the line n + i</label>
 <label class="chk" for="gorb"><input type="checkbox" id="gorb" checked> Draw the mirror lines and the two rectangles of the chosen point</label>
+<label class="chk" for="gpart"><input type="checkbox" id="gpart"> Draw the partial mirror lines at multiples of 5</label>
 <label for="gonly">Gaussian primes shown</label>
 <select id="gonly"><option value="all">All of them</option><option value="oe">Odd + i·even only</option><option value="eo">Even + i·odd only (the quarter turn)</option></select>
 </div>
@@ -266,7 +267,7 @@ $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="alt" data-i="${i}">${p
 document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{const p=PRESETS[+b.dataset.i];go(p[1],p[2],p[3],p[4])});
 
 /* ---------- Gaussian plane (pyramid.py: gaussian_candidate) ---------- */
-const gst={R:30,par:true,line:true,orb:true,only:'all',sel:[2,1]};
+const gst={R:30,par:true,line:true,orb:true,part:false,only:'all',sel:[2,1]};
 const gv=$('gv');
 function gprime(x,y){if(x==0||y==0){const m=Math.abs(x||y);return isPrime(m)&&m%4==3}return isPrime(x*x+y*y)}
 function gz(x,y){const re=(x<0?'−':'')+Math.abs(x);if(y==0)return re;const im=`${Math.abs(y)==1?'':Math.abs(y)}i`;if(x==0)return (y<0?'−':'')+im;return `${re}${y<0?' − ':' + '}${im}`}
@@ -283,6 +284,9 @@ function gdraw(){
     if(f){g.fillStyle=f;g.fillRect(px+pad,py+pad,s-2*pad,s-2*pad)}}
   g.strokeStyle=C['--mut'];g.lineWidth=1;g.beginPath();g.moveTo(0,R*s+s/2);g.lineTo(w,R*s+s/2);g.moveTo(R*s+s/2,0);g.lineTo(R*s+s/2,w);g.stroke();
   if(gst.line){g.strokeStyle=C['--co'];g.setLineDash([4,4]);g.beginPath();g.moveTo(0,(R-1)*s+s/2);g.lineTo(w,(R-1)*s+s/2);g.stroke();g.setLineDash([])}
+  if(gst.part){g.strokeStyle=C['--base'];g.lineWidth=1.5;g.setLineDash([6,4]);g.beginPath();   // partial mirrors: x, y = 5k (remark after Corollary 19)
+    for(let k=5;k<=R;k+=5)for(const v of [k,-k]){g.moveTo((v+R)*s+s/2,0);g.lineTo((v+R)*s+s/2,w);g.moveTo(0,(R-v)*s+s/2);g.lineTo(w,(R-v)*s+s/2)}
+    g.stroke();g.setLineDash([])}
   const [sx,sy]=gst.sel;
   if(gst.orb){g.strokeStyle=C['--mut'];g.lineWidth=1;g.setLineDash([2,4]);g.beginPath();g.moveTo(0,0);g.lineTo(w,w);g.moveTo(w,0);g.lineTo(0,w);g.stroke();g.setLineDash([]);
     // the two rectangles: +-x +- yi and its quarter turn +-y +- xi, drawn through the cell centres
@@ -312,6 +316,8 @@ function gdetails(){
       extra+=`<dt>Flip</dt><dd>${gz(y,x)}, ${opp?(mod(y,2)==0?'even + i·odd':'odd + i·even'):''}</dd><dt>Mirror classes</dt><dd>${z} divides n + i at n ≡ ${n1}; its flip at n ≡ ${n2} ≡ −${n1} (mod ${N})</dd>`}}
   if(y==1||y==-1)extra+=`<dt>n² + 1</dt><dd>${fmt(x*x+1)}, ${isPrime(x*x+1)?'<span class="pr">prime</span>':'not prime'}</dd>`;
   const cp=orbit(x,y).length;
+  if(gst.part&&(x||y)){const u=10-x,M=u*u+y*y;
+    extra+=`<dt>Across x = 5</dt><dd>${gz(u,y)}, ${gprime(u,y)?'<span class="pr">a Gaussian prime</span>':'not prime'}; its norm ${fmt(M)} ≡ ${mod(M,5)} (mod 5), as ${fmt(N)} ≡ ${mod(N,5)}: a partial mirror keeps the multiples of 5, not the primes</dd>`}
   const th=Math.atan2(y,x),ex=(x||y)?`<dt>Exponential form</dt><dd>e^(½ ln ${fmt(N)} + ${th.toFixed(4)}i) = ${Math.sqrt(N).toFixed(3)}·e^(i·${(th*180/Math.PI).toFixed(2)}°)</dd>`:'';
   const h=v=>v==0?'on it':v==1?'½':`${v-1}½`;                 // whole squares and the half to the line
   const sq=(x||y)?`<dt>Squares to the mirror lines</dt><dd>real axis ${h(Math.abs(y))}, imaginary axis ${h(Math.abs(x))}; along the row to y = x ${h(Math.abs(x-y))}, to y = −x ${h(Math.abs(x+y))}</dd>`:'';
@@ -323,7 +329,7 @@ function gdetails(){
   <dt>Gaussian prime</dt><dd>${gp?'<span class="pr">yes</span>':'no'}</dd>${extra}</dl>
   <p class="note">Click a point. A candidate need not be prime: 3 + 4i has opposite parity and norm 25.</p>`}
 $('grad').oninput=e=>{gst.R=+e.target.value;$('gradV').textContent=gst.R;gdraw()};$('gradV').textContent=gst.R;
-$('gpar').onchange=e=>{gst.par=e.target.checked;gdraw()};$('gonly').onchange=e=>{gst.only=e.target.value;gdraw()};$('gorb').onchange=e=>{gst.orb=e.target.checked;gdraw()};$('gline').onchange=e=>{gst.line=e.target.checked;gdraw()};
+$('gpar').onchange=e=>{gst.par=e.target.checked;gdraw()};$('gonly').onchange=e=>{gst.only=e.target.value;gdraw()};$('gorb').onchange=e=>{gst.orb=e.target.checked;gdraw()};$('gpart').onchange=e=>{gst.part=e.target.checked;gdraw()};$('gline').onchange=e=>{gst.line=e.target.checked;gdraw()};
 gv.onclick=e=>{const rc=gv.getBoundingClientRect(),cells=2*gst.R+1,s=rc.width/cells;
   gst.sel=[Math.floor((e.clientX-rc.left)/s)-gst.R,gst.R-Math.floor((e.clientY-rc.top)/s)];gdraw()};
 
