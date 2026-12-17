@@ -118,7 +118,7 @@ code{font-size:.92em}
 <section class="band sec"><div class="in main">
 <div>
 <h2>The Gaussian integers</h2>
-<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1.</p>
+<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern.</p>
 <canvas id="gv" role="img" aria-label="Gaussian integer plane with Gaussian primes lit"></canvas>
 <div class="key">
 <span style="--c:var(--pr)">Gaussian prime</span>
@@ -134,6 +134,7 @@ code{font-size:.92em}
 <input type="range" id="grad" min="8" max="80" value="30">
 <label class="chk" for="gpar"><input type="checkbox" id="gpar" checked> Shade the candidates (opposite parity)</label>
 <label class="chk" for="gline"><input type="checkbox" id="gline" checked> Mark the line n + i</label>
+<label class="chk" for="gorb"><input type="checkbox" id="gorb" checked> Draw the mirror lines and the eight copies of the chosen point</label>
 </div>
 <div class="box" id="gdet" aria-live="polite"></div>
 </aside>
@@ -261,9 +262,11 @@ $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="alt" data-i="${i}">${p
 document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{const p=PRESETS[+b.dataset.i];go(p[1],p[2],p[3],p[4])});
 
 /* ---------- Gaussian plane (pyramid.py: gaussian_candidate) ---------- */
-const gst={R:30,par:true,line:true,sel:[2,1]};
+const gst={R:30,par:true,line:true,orb:true,sel:[2,1]};
 const gv=$('gv');
 function gprime(x,y){if(x==0||y==0){const m=Math.abs(x||y);return isPrime(m)&&m%4==3}return isPrime(x*x+y*y)}
+function gz(x,y){const re=(x<0?'−':'')+Math.abs(x);if(y==0)return re;const im=`${Math.abs(y)==1?'':Math.abs(y)}i`;if(x==0)return (y<0?'−':'')+im;return `${re}${y<0?' − ':' + '}${im}`}
+function orbit(x,y){const o=new Map();for(const [a,b] of [[x,y],[y,x]])for(const u of [1,-1])for(const v of [1,-1])o.set((u*a)+','+(v*b),[u*a,v*b]);return [...o.values()]}
 function gdraw(){
   const R=gst.R,cells=2*R+1,{g,w,s}=sizeCanvas(gv,cells);
   g.fillStyle=C['--bg'];g.fillRect(0,0,w,w);const pad=s>8?1:0;
@@ -275,23 +278,30 @@ function gdraw(){
     if(f){g.fillStyle=f;g.fillRect(px+pad,py+pad,s-2*pad,s-2*pad)}}
   g.strokeStyle=C['--mut'];g.lineWidth=1;g.beginPath();g.moveTo(0,R*s+s/2);g.lineTo(w,R*s+s/2);g.moveTo(R*s+s/2,0);g.lineTo(R*s+s/2,w);g.stroke();
   if(gst.line){g.strokeStyle=C['--co'];g.setLineDash([4,4]);g.beginPath();g.moveTo(0,(R-1)*s+s/2);g.lineTo(w,(R-1)*s+s/2);g.stroke();g.setLineDash([])}
-  const [sx,sy]=gst.sel;if(Math.abs(sx)<=R&&Math.abs(sy)<=R){g.strokeStyle=C['--ink'];g.lineWidth=3;g.strokeRect((sx+R)*s+1.5,(R-sy)*s+1.5,s-3,s-3)}
+  const [sx,sy]=gst.sel;
+  if(gst.orb){g.strokeStyle=C['--mut'];g.lineWidth=1;g.setLineDash([2,4]);g.beginPath();g.moveTo(0,0);g.lineTo(w,w);g.moveTo(w,0);g.lineTo(0,w);g.stroke();g.setLineDash([]);
+    g.strokeStyle=C['--tw'];g.lineWidth=Math.max(2,s/5);
+    for(const [a,b] of orbit(sx,sy))if(!(a==sx&&b==sy))g.strokeRect((a+R)*s+g.lineWidth/2,(R-b)*s+g.lineWidth/2,s-g.lineWidth,s-g.lineWidth)}
+  if(Math.abs(sx)<=R&&Math.abs(sy)<=R){g.strokeStyle=C['--ink'];g.lineWidth=3;g.strokeRect((sx+R)*s+1.5,(R-sy)*s+1.5,s-3,s-3)}
   gdetails()}
 function gdetails(){
   const [x,y]=gst.sel,N=x*x+y*y,opp=mod(x-y,2)==1,gp=gprime(x,y);
-  const z=`${x}${y<0?' − ':' + '}${Math.abs(y)==1?'':Math.abs(y)}i`;
+  const z=gz(x,y);
   let why;
   if(!opp&&!(x==0&&y==0))why=mod(x,2)==0?'even + i·even: divisible by 2 = −i(1 + i)², never prime':(Math.abs(x)==1&&Math.abs(y)==1?'odd + i·odd, and one of ±1 ± i: prime, of norm 2':'odd + i·odd: divisible by 1 + i, not prime');
   else why=opp?'opposite parity: a candidate':'zero';
   let extra='';
   if(N>2&&isPrime(N)&&N%4==1){let a=0,b=0;for(a=1;a*a<N;a++){b=Math.round(Math.sqrt(N-a*a));if(a*a+b*b==N)break}
-    const r=mod(a*inv(b,N),N);extra=`<dt>Splits</dt><dd>${N} = (${a} + ${b}i)(${a} − ${b}i)</dd><dt>Strikes n² + 1 at</dt><dd>n ≡ ${Math.min(r,N-r)}, ${Math.max(r,N-r)} (mod ${N})</dd>`}
+    const r=mod(a*inv(b,N),N);extra=`<dt>Splits</dt><dd>${N} = (${a} + ${b}i)(${a} − ${b}i)</dd><dt>Strikes n² + 1 at</dt><dd>n ≡ ${Math.min(r,N-r)}, ${Math.max(r,N-r)} (mod ${N})</dd>`;
+    if(x&&y){const n1=mod(x*inv(y,N),N),n2=mod(y*inv(x,N),N);
+      extra+=`<dt>Flip</dt><dd>${gz(y,x)}, ${opp?(mod(y,2)==0?'even + i·odd':'odd + i·even'):''}</dd><dt>Mirror classes</dt><dd>${z} divides n + i at n ≡ ${n1}; its flip at n ≡ ${n2} ≡ −${n1} (mod ${N})</dd>`}}
   if(y==1||y==-1)extra+=`<dt>n² + 1</dt><dd>${fmt(x*x+1)}, ${isPrime(x*x+1)?'<span class="pr">prime</span>':'not prime'}</dd>`;
-  $('gdet').innerHTML=`<div class="big">${z}</div><dl><dt>Norm</dt><dd>${fmt(N)}</dd><dt>Parity</dt><dd>${why}</dd>
+  const cp=orbit(x,y).length;
+  $('gdet').innerHTML=`<div class="big">${z}</div><dl><dt>Copies</dt><dd>${x==0&&y==0?'1':cp+(cp==4?' (on an axis or a diagonal)':' (±x ± yi and ±y ± xi)')}</dd><dt>Norm</dt><dd>${fmt(N)}</dd><dt>Parity</dt><dd>${why}</dd>
   <dt>Gaussian prime</dt><dd>${gp?'<span class="pr">yes</span>':'no'}</dd>${extra}</dl>
   <p class="note">Click a point. A candidate need not be prime: 3 + 4i has opposite parity and norm 25.</p>`}
 $('grad').oninput=e=>{gst.R=+e.target.value;$('gradV').textContent=gst.R;gdraw()};$('gradV').textContent=gst.R;
-$('gpar').onchange=e=>{gst.par=e.target.checked;gdraw()};$('gline').onchange=e=>{gst.line=e.target.checked;gdraw()};
+$('gpar').onchange=e=>{gst.par=e.target.checked;gdraw()};$('gorb').onchange=e=>{gst.orb=e.target.checked;gdraw()};$('gline').onchange=e=>{gst.line=e.target.checked;gdraw()};
 gv.onclick=e=>{const rc=gv.getBoundingClientRect(),cells=2*gst.R+1,s=rc.width/cells;
   gst.sel=[Math.floor((e.clientX-rc.left)/s)-gst.R,gst.R-Math.floor((e.clientY-rc.top)/s)];gdraw()};
 
