@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import sys
 from fractions import Fraction
-from math import atan, atan2, comb, cos, exp, factorial, hypot, isqrt, log, pi, prod, sin
+from math import atan, atan2, comb, cos, exp, factorial, gamma, hypot, isqrt, log, pi, prod, sin, sqrt
 from typing import Iterator, Sequence
 
 __all__ = [
@@ -38,6 +38,7 @@ __all__ = [
     "ulam_number", "diagonal_polynomial", "strike_classes", "spiral_constant",
     "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit", "gaussian_rectangles", "mirror_squares", "line_fit",
     "gaussian_exponent", "angle_decomposition", "arctan_formula",
+    "odd_factorial_quotient", "factorial_formula", "wilson_root", "gaussian_gcd",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -497,6 +498,54 @@ def arctan_formula(terms: list[tuple[int, int]]) -> bool:
         for _ in range(abs(c)):
             x, y = x * u - y * v, x * v + y * u
     return x == y and x > 0
+
+
+def odd_factorial_quotient(x: float) -> float:
+    """x! / (2^((x-1)/2) ((x-1)/2)!), the block in the author's formula.  (Section 11)
+
+    For odd x it is the double factorial x!! = x (x - 2) ... 3 * 1, since
+    x! = x!! (x - 1)!! and (x - 1)!! = 2^((x-1)/2) ((x-1)/2)!.  For other
+    real x > -1 the factorials are read as Gamma(x + 1).
+    """
+    return gamma(x + 1) / (2 ** ((x - 1) / 2) * gamma((x + 1) / 2))
+
+
+def factorial_formula(x: float) -> float:
+    """The author's formula: (sqrt F(x) + x sqrt F(x-2)) / (2 sqrt F(x)) - 1/2.
+
+    F is odd_factorial_quotient.  Since F(x) = x F(x - 2), the value is
+    sqrt(x)/2 for every real x > 1, prime or not.  (Section 11)
+    """
+    F = odd_factorial_quotient
+    return (sqrt(F(x)) + x * sqrt(F(x - 2))) / (2 * sqrt(F(x))) - 0.5
+
+
+def wilson_root(p: int) -> int:
+    """((p-1)/2)! mod p.  For p = 1 mod 4 its square is -1 mod p.  (Section 11)
+
+    By Wilson's theorem, so it is one of p's two strike classes on n^2 + 1.
+    """
+    r = 1
+    for k in range(2, (p - 1) // 2 + 1):
+        r = r * k % p
+    return r
+
+
+def gaussian_gcd(a: tuple[int, int], b: tuple[int, int]) -> list[tuple[int, int]]:
+    """Euclid's algorithm in the Gaussian integers; the steps, gcd last.
+
+    gaussian_gcd((p, 0), (wilson_root(p), 1)) ends at a Gaussian prime of
+    norm p, a point of p's circle.  (Section 11)
+    """
+    steps = [a, b]
+    while b != (0, 0):
+        (x, y), (u, v) = a, b
+        n = u * u + v * v
+        qr = (2 * (x * u + y * v) + n) // (2 * n)          # nearest whole parts
+        qi = (2 * (y * u - x * v) + n) // (2 * n)
+        a, b = b, (x - (qr * u - qi * v), y - (qr * v + qi * u))
+        steps.append(b)
+    return steps[:-1]
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1934,6 +1983,34 @@ def verify(loud: bool = True) -> bool:
         bins[min(3, int(t / (pi / 8)))] += 1
     good &= len(angles) == 4783 and bins == [1191, 1197, 1201, 1194]
     check("Section 10: the circles in e^x form, angle sums and Machin", good)
+
+    # Section 11 - from the factorial to the circle
+    good = True
+    for x in range(3, 60, 2):
+        dfac = prod(range(x, 0, -2))
+        good &= factorial(x) // (2 ** ((x - 1) // 2) * factorial((x - 1) // 2)) == dfac
+        good &= abs(odd_factorial_quotient(x) / dfac - 1) < 1e-12
+        good &= abs(factorial_formula(x) - sqrt(x) / 2) < 1e-9
+    good &= factorial(7) // (2 ** 3 * factorial(3)) == 105 and factorial(5) // (2 ** 2 * factorial(2)) == 15
+    seven = (sqrt(105) + 7 * sqrt(15)) / (2 * sqrt(105)) - sqrt(7) / 2
+    good &= abs(seven - 0.5) < 1e-12
+    good &= all(abs(factorial_formula(x) - sqrt(x) / 2) < 1e-9 for x in (1.5, 2.5, 4.0, 10.3, 13.7))
+    for p in primes_upto(3000):
+        if p % 4 != 1:
+            continue
+        n = wilson_root(p)
+        good &= factorial((p - 1) // 2) % p == n and (n * n + 1) % p == 0
+        (a, b) = max(gaussian_rectangles(p)[0])
+        good &= n in (a * pow(b, -1, p) % p, -a * pow(b, -1, p) % p)
+        g = gaussian_gcd((p, 0), (n, 1))[-1]
+        good &= tuple(g) in gaussian_orbit(a, b)
+        good &= pow(2, (p - 1) // 2, p) == (1 if p % 8 == 1 else p - 1)
+        den = pow(2, (p - 1) // 2, p) * n % p                # (p-1)!!, the formula's denominator at x = p
+        good &= den == prod(range(p - 1, 0, -2)) % p and den in (n, p - n)
+    good &= [wilson_root(p) for p in (5, 13, 17, 29, 37, 41, 389)] == [2, 5, 13, 12, 31, 9, 274]
+    good &= gaussian_gcd((13, 0), (5, 1)) == [(13, 0), (5, 1), (-2, -3)]
+    good &= all((wilson_root(p) ** 2 + 1) % p == 2 for p in (3, 7, 11, 19, 23))   # p = 3 mod 4: +1, not -1
+    check("Section 11: the factorial formula, Wilson's root and the circle", good)
 
     # Proposition 6
     good = True
