@@ -36,7 +36,7 @@ __all__ = [
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
     "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors", "RHIND_2_OVER_N", "mean_split",
     "ulam_number", "diagonal_polynomial", "strike_classes", "spiral_constant",
-    "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit",
+    "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit", "gaussian_rectangles",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -391,6 +391,26 @@ def gaussian_orbit(x: int, y: int) -> list[tuple[int, int]]:
     """
     return sorted({(sx * a, sy * b) for a, b in ((x, y), (y, x))
                    for sx in (1, -1) for sy in (1, -1)})
+
+
+def gaussian_rectangles(p: int) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """The Gaussian primes of norm p (or of norm p^2 for p = 3 mod 4), in two rectangles.
+
+    For p = 1 mod 4 write p = a^2 + b^2 with a odd and b even (one way only).
+    The first rectangle +-a +- bi has every corner odd + i even; turning it
+    by 90 degrees (multiplying by i) gives the second, +-b +- ai, every corner
+    even + i odd.  For p = 3 mod 4 both flatten to segments: +-p and +-pi.
+    For p = 2 there is one square, +-1 +- i, odd + i odd.
+    """
+    if p == 2:
+        sq = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
+        return sq, sq
+    if p % 4 == 3:
+        return [(p, 0), (-p, 0)], [(0, p), (0, -p)]
+    a = next(a for a in range(1, isqrt(p) + 1, 2) if isqrt(p - a * a) ** 2 == p - a * a)
+    b = isqrt(p - a * a)
+    first = sorted({(sa * a, sb * b) for sa in (1, -1) for sb in (1, -1)})
+    return first, sorted((-y, x) for x, y in first)
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1723,6 +1743,27 @@ def verify(loud: bool = True) -> bool:
                 good &= (n * a + b) % p == 0 and (a - n * b) % p == 0
             good &= y * pow(x, -1, p) % p == -x * pow(y, -1, p) % p
     good &= (2 * pow(3, -1, 13) % 13, 3 * pow(2, -1, 13) % 13) == (5, 8)
+    # (iv): one parity class in rectangles, and its quarter turn
+    O = {(x, y) for x, y in gp if x % 2 and y % 2 == 0}
+    E = {(x, y) for x, y in gp if x % 2 == 0 and y % 2}
+    good &= {(-y, x) for x, y in O} == E and len(O) == len(E) == 1250
+    good &= gp == O | E | {(1, 1), (1, -1), (-1, 1), (-1, -1)}
+    built = set()
+    for p in primes_upto(2 * 60 * 60):
+        first, second = gaussian_rectangles(p)
+        if p > 2:
+            good &= all(x % 2 and y % 2 == 0 for x, y in first)
+            good &= all(x % 2 == 0 and y % 2 for x, y in second)
+            good &= {(-y, x) for x, y in first} == set(second)
+        built |= {(x, y) for x, y in first + second if abs(x) <= 60 and abs(y) <= 60}
+    good &= built == gp
+    for p in primes_upto(20000):
+        if p % 4 == 1:
+            reps = [a for a in range(1, isqrt(p) + 1, 2) if p - a * a > 0
+                    and isqrt(p - a * a) ** 2 == p - a * a and isqrt(p - a * a) % 2 == 0]
+            good &= len(reps) == 1
+    good &= gaussian_rectangles(13) == ([(-3, -2), (-3, 2), (3, -2), (3, 2)],
+                                        [(-2, -3), (-2, 3), (2, -3), (2, 3)])
     check("Corollary 19: the diagonal flip of the Gaussian primes", good)
 
     # Proposition 6

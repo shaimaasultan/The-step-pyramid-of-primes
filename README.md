@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 60 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 61 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
@@ -67,6 +67,7 @@ diagonal_field(2, 41)                              # k = 163: 4f = (4n + 1)^2 + 
 strike_sieve(1, 0, 1, 10**6)                       # the 54,110 n <= 10^6 with n^2 + 1 prime: the Gaussian primes n + i
 gaussian_candidate(2, 1)                           # True: even + i*odd; only +-1 +- i break the parity rule
 gaussian_orbit(2, 1)                               # its 8 copies, flip 1 + 2i included: all prime together
+gaussian_rectangles(13)                            # +-3 +- 2i (odd + i*even) and its quarter turn +-2 +- 3i
 ```
 
 `verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19 — thirty-six checks in a few seconds.
@@ -123,6 +124,9 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - draw the mirror lines and the eight copies `±x ± yi`, `±y ± xi` of any point, and see that a
   prime's flip `y + xi` is prime, swaps the parity, and strikes `n² + 1` in the mirrored class
   (Corollary 19),
+- draw the two rectangles of any point, `±a ± bi` with odd + i·even corners and its quarter
+  turn `±b ± ai` with even + i·odd corners, on the circle of radius `√p`, and show one parity
+  class at a time to see that a quarter turn of either gives the other (Corollary 19(iv)),
 - and run the forward sieve on `n² + 1` and five of the diagonals up to `n = 1,000,000`.
 
 ## How to cite
