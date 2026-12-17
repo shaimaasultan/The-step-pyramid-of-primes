@@ -36,6 +36,7 @@ __all__ = [
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
     "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors", "RHIND_2_OVER_N", "mean_split",
     "ulam_number", "diagonal_polynomial", "strike_classes", "spiral_constant",
+    "diagonal_field", "strike_sieve", "gaussian_candidate",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -296,6 +297,88 @@ def spiral_constant(b: int, c: int, limit: int = 3000) -> float:
     for p in primes_upto(limit):
         out *= (1 - len(strike_classes(b, c, p)) / p) / (1 - 1 / p)
     return out
+
+
+# Imaginary quadratic fields whose integers factor uniquely (class
+# number one): Q(sqrt(-d)) for these d, by Heegner, Baker and Stark.
+CLASS_NUMBER_ONE = (1, 2, 3, 7, 11, 19, 43, 67, 163)
+
+
+def diagonal_field(b: int, c: int) -> dict[str, int]:
+    """A spiral diagonal as a norm form.  (Section 9)
+
+    With b = 2 beta, 4 (4n^2 + bn + c) = (4n + beta)^2 + k, where
+    k = 4c - beta^2, so f(n) lives in Q(sqrt(-k)): an odd prime p not
+    dividing k strikes the diagonal exactly when -k is a square mod p,
+    which is when p splits there.  d is the squarefree part of k.
+    """
+    if b % 2:
+        raise ValueError("b must be even")
+    beta = b // 2
+    k = 4 * c - beta * beta
+    d, q = k, 2
+    while q * q <= d:
+        while d % (q * q) == 0:
+            d //= q * q
+        q += 1
+    return {"beta": beta, "k": k, "d": d}
+
+
+def strike_sieve(a: int, b: int, c: int, limit: int) -> list[int]:
+    """Every n in 0..limit with a n^2 + bn + c prime, by striking forward.
+
+    Walk n once.  At its turn v[n] holds what no earlier prime removed:
+    usually 1 or a single prime p, rarely a product of primes that first
+    strike together (then it is factored).  Each prime found strikes its
+    two mirrored classes, n and -b/a - n mod p, from there on.  For
+    n^2 + 1 this is the sieve of the Gaussian primes n + i.  (Section 9)
+    """
+    f = lambda n: a * n * n + b * n + c
+    v = [f(n) for n in range(limit + 1)]
+    found = []
+    for n in range(limit + 1):
+        rest = v[n]
+        if rest == 1:
+            continue
+        # A prime first striking at turn n has n as its smaller root.  When
+        # b = 0 the roots are +-n, so p >= 2n, and two of them would exceed
+        # what is left: below 4n^2 the rest is prime without a test.
+        prime = (b == 0 and rest < 4 * n * n) or _is_prime(rest)
+        if prime and rest == f(n):
+            found.append(n)
+        ps, q = [], 2
+        while not prime:
+            while q * q <= rest and rest % q:
+                q += 1
+            ps.append(q)
+            while rest % q == 0:
+                rest //= q
+            prime = rest == 1 or _is_prime(rest)
+        if rest > 1:
+            ps.append(rest)
+        for p in ps:
+            if p > a * limit * limit + abs(b) * limit + abs(c):
+                continue
+            if (2 * a) % p:
+                cls = {n % p, (-b * pow(a, -1, p) - n) % p}
+            else:
+                cls = {r for r in range(p) if f(r) % p == 0}
+            for r in cls:
+                start = r if r > n else r + p * ((n - r) // p + 1)
+                for m in range(start, limit + 1, p):
+                    while v[m] % p == 0:
+                        v[m] //= p
+    return found
+
+
+def gaussian_candidate(x: int, y: int) -> bool:
+    """Can x + yi be a Gaussian prime other than 1 + i and its rotations?
+
+    Only if x and y have opposite parity: if they match, 1 + i divides
+    x + yi, as x + yi = (1 + i)((x + y)/2 + i (y - x)/2).  The
+    Gaussian 6k +/- 1: a candidate, not a test (3 + 4i has norm 25).
+    """
+    return (x - y) % 2 == 1
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1549,6 +1632,58 @@ def verify(loud: bool = True) -> bool:
         pred = spiral_constant(b, c) * sum(1 / log(v) for v in f)
         good &= got == want and abs(got - pred) <= 0.03 * pred
     check("Section 9: the spiral's diagonals, strike classes and their counts", good)
+
+    # Section 9 - the diagonals as complex numbers
+    good = True
+    fields = {(2, 41): 163, (0, 1): 1, (0, 15): 15, (-2, 1): 3,
+              (0, 3): 3, (2, 1): 3, (2, 5): 19, (2, 3): 11}
+    for (b, c), d in fields.items():
+        F = diagonal_field(b, c)
+        good &= F["d"] == d and (d in CLASS_NUMBER_ONE) == (d != 15)
+        good &= all(4 * (4 * n * n + b * n + c) == (4 * n + F["beta"]) ** 2 + F["k"]
+                    for n in range(200))
+        good &= all((len(strike_classes(b, c, p)) == 2) == (pow(-F["k"] % p, (p - 1) // 2, p) == 1)
+                    for p in primes_upto(2000)[1:] if F["k"] % p)
+        good &= strike_sieve(4, b, c, 20000) == [n for n in range(20001)
+                                                if _is_prime(4 * n * n + b * n + c)]
+    good &= all(-163 % p and pow(-163 % p, (p - 1) // 2, p) != 1 for p in primes_upto(40)[1:])
+    good &= 4 * 41 - 1 == 163
+    gp = strike_sieve(1, 0, 1, 1_000_000)
+    good &= len(gp) == 54110 and gp[:8] == [1, 2, 4, 6, 10, 14, 16, 20]
+    good &= [n for n in gp if n <= 100_000] == [n for n in range(100_001) if _is_prime(n * n + 1)]
+    good &= [n for n in gp if n % 2] == [1]
+    C1 = 1.0
+    for p in primes_upto(20000)[1:]:
+        C1 *= (1 - (2 if p % 4 == 1 else 0) / p) / (1 - 1 / p)
+    pred = C1 * sum(1 / log(n * n + 1) for n in range(1, 1_000_001))
+    good &= round(C1, 4) == 1.3716 and round(pred) == 53924
+    for p in primes_upto(5000)[1:]:
+        r = [n for n in range(p) if (n * n + 1) % p == 0]
+        if p % 4 == 3:
+            good &= r == []
+        else:
+            x = next(x for x in range(1, isqrt(p) + 1) if isqrt(p - x * x) ** 2 == p - x * x)
+            y = isqrt(p - x * x)
+            good &= sorted(r) == sorted({x * pow(y, -1, p) % p, -x * pow(y, -1, p) % p})
+    def gprime(x, y):
+        if x == 0 or y == 0:
+            m = abs(x or y)
+            return _is_prime(m) and m % 4 == 3
+        return _is_prime(x * x + y * y)
+    tally = {"opposite": 0, "odd-odd": [], "even-even": 0}
+    for x in range(-60, 61):
+        for y in range(-60, 61):
+            if gprime(x, y):
+                if gaussian_candidate(x, y):
+                    tally["opposite"] += 1
+                elif x % 2:
+                    tally["odd-odd"].append((x, y))
+                else:
+                    tally["even-even"] += 1
+    good &= tally == {"opposite": 2500, "odd-odd": [(-1, -1), (-1, 1), (1, -1), (1, 1)],
+                      "even-even": 0}
+    good &= gaussian_candidate(3, 4) and not gprime(3, 4)
+    check("Section 9: diagonals as x^2 + k, the Gaussian sieve and parity", good)
 
     # Proposition 6
     good = True
