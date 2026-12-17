@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 61 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 63 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
@@ -68,9 +68,11 @@ strike_sieve(1, 0, 1, 10**6)                       # the 54,110 n <= 10^6 with n
 gaussian_candidate(2, 1)                           # True: even + i*odd; only +-1 +- i break the parity rule
 gaussian_orbit(2, 1)                               # its 8 copies, flip 1 + 2i included: all prime together
 gaussian_rectangles(13)                            # +-3 +- 2i (odd + i*even) and its quarter turn +-2 +- 3i
+mirror_squares(17, 10)                             # 9.5, 16.5, 6.5, 26.5 squares to the four mirror lines
+line_fit(gaussian_orbit(17, 10), 0.3)              # 1556.0 = 4 * 389, the same at every angle
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19 — thirty-six checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines and the line fits — thirty-seven checks in a few seconds.
 
 ## The paper in short
 
@@ -127,6 +129,8 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - draw the two rectangles of any point, `±a ± bi` with odd + i·even corners and its quarter
   turn `±b ± ai` with even + i·odd corners, on the circle of radius `√p`, and show one parity
   class at a time to see that a quarter turn of either gives the other (Corollary 19(iv)),
+- read how many grid squares a point is from each mirror line: always a whole number and a half,
+  odd to both diagonals and even to one axis and odd to the other,
 - and run the forward sieve on `n² + 1` and five of the diagonals up to `n = 1,000,000`.
 
 ## How to cite
