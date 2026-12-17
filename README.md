@@ -58,9 +58,13 @@ triangle_tilt(35)                                  # -1/210 = 6 x (-1/30) x (1/4
 chains_through(35)                                 # [5, 7, 35]: a composite is where chains cross
 tilt_factors(5005)                                 # 4 primes: tilt 1/30030 = 6^3 x their tilts, 15 chains, 7 splits
 mean_split(5, 7)                                   # (6, 30, 42): Rhind's 2/35 = 1/30 + 1/42, the tilts of 5 and 7
+ulam_number(20, -20)                               # 1681 = 41^2, where the ray of Euler's 4m^2 + 2m + 41 begins
+diagonal_polynomial(0, 0, 1, 1)                    # (-2, 1, 0): the ray up-right from 1 carries 4n^2 - 2n + 1
+strike_classes(-2, 1, 7)                           # [5, 6]: 7 strikes that ray twice, mirrored (5 + 6 = -b/4 = 4 mod 7)
+spiral_constant(2, 41)                             # 6.65: no prime below 41 strikes Euler's ray, so it is bright
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 and 18, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17 — thirty-three checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 and 18 — thirty-four checks in a few seconds.
 
 ## The paper in short
 
