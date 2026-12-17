@@ -118,7 +118,7 @@ code{font-size:.92em}
 <section class="band sec"><div class="in main">
 <div>
 <h2>The Gaussian integers</h2>
-<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern. Counted on the grid, every prime is a whole number and a half from each mirror line: odd to both diagonals, and even to one axis and odd to the other. Each prime p = a² + b² gives two rectangles: ±a ± bi with odd + i·even corners, and its quarter turn ±b ± ai with even + i·odd corners. Show one parity class at a time: the odd + i·even primes, turned by 90°, are the even + i·odd ones, and with ±1 ± i the two draw the whole plane.</p>
+<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern. Counted on the grid, every prime is a whole number and a half from each mirror line: odd to both diagonals, and even to one axis and odd to the other. Each point is also e^(½ ln N + iθ): the norm N picks its circle and the angle θ its place on it, and multiplying points adds these exponents (Section 10). Each prime p = a² + b² gives two rectangles: ±a ± bi with odd + i·even corners, and its quarter turn ±b ± ai with even + i·odd corners. Show one parity class at a time: the odd + i·even primes, turned by 90°, are the even + i·odd ones, and with ±1 ± i the two draw the whole plane.</p>
 <canvas id="gv" role="img" aria-label="Gaussian integer plane with Gaussian primes lit"></canvas>
 <div class="key">
 <span style="--c:var(--pr)">Gaussian prime</span>
@@ -307,13 +307,14 @@ function gdetails(){
       extra+=`<dt>Flip</dt><dd>${gz(y,x)}, ${opp?(mod(y,2)==0?'even + i·odd':'odd + i·even'):''}</dd><dt>Mirror classes</dt><dd>${z} divides n + i at n ≡ ${n1}; its flip at n ≡ ${n2} ≡ −${n1} (mod ${N})</dd>`}}
   if(y==1||y==-1)extra+=`<dt>n² + 1</dt><dd>${fmt(x*x+1)}, ${isPrime(x*x+1)?'<span class="pr">prime</span>':'not prime'}</dd>`;
   const cp=orbit(x,y).length;
+  const th=Math.atan2(y,x),ex=(x||y)?`<dt>Exponential form</dt><dd>e^(½ ln ${fmt(N)} + ${th.toFixed(4)}i) = ${Math.sqrt(N).toFixed(3)}·e^(i·${(th*180/Math.PI).toFixed(2)}°)</dd>`:'';
   const h=v=>v==0?'on it':v==1?'½':`${v-1}½`;                 // whole squares and the half to the line
   const sq=(x||y)?`<dt>Squares to the mirror lines</dt><dd>real axis ${h(Math.abs(y))}, imaginary axis ${h(Math.abs(x))}; along the row to y = x ${h(Math.abs(x-y))}, to y = −x ${h(Math.abs(x+y))}</dd>`:'';
   let rects='';
   if(opp){const [a,b]=mod(x,2)==1?[Math.abs(x),Math.abs(y)]:[Math.abs(y),Math.abs(x)];
     const pm=(u,v)=>v==0?`±${u}`:u==0?`±${v==1?'':v}i`:`±${u} ± ${v==1?'':v}i`;
     rects=`<dt>Rectangles</dt><dd>${pm(a,b)}, odd + i·even; turned by i: ${pm(b,a)}, even + i·odd</dd>`}
-  $('gdet').innerHTML=`<div class="big">${z}</div><dl><dt>Copies</dt><dd>${x==0&&y==0?'1':cp+(cp==4?' (on an axis or a diagonal)':' (±x ± yi and ±y ± xi)')}</dd>${rects}<dt>Norm</dt><dd>${fmt(N)}</dd><dt>Parity</dt><dd>${why}</dd>${sq}
+  $('gdet').innerHTML=`<div class="big">${z}</div><dl><dt>Copies</dt><dd>${x==0&&y==0?'1':cp+(cp==4?' (on an axis or a diagonal)':' (±x ± yi and ±y ± xi)')}</dd>${rects}<dt>Norm</dt><dd>${fmt(N)}</dd>${ex}<dt>Parity</dt><dd>${why}</dd>${sq}
   <dt>Gaussian prime</dt><dd>${gp?'<span class="pr">yes</span>':'no'}</dd>${extra}</dl>
   <p class="note">Click a point. A candidate need not be prime: 3 + 4i has opposite parity and norm 25.</p>`}
 $('grad').oninput=e=>{gst.R=+e.target.value;$('gradV').textContent=gst.R;gdraw()};$('gradV').textContent=gst.R;
