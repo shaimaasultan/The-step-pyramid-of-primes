@@ -1541,6 +1541,13 @@ def verify(loud: bool = True) -> bool:
         pred = spiral_constant(b, c) * sum(1 / log(v) for v in f)
         good &= got == want and abs(got - pred) <= 0.03 * pred
     good &= ulam_number(20, -20) == 41 ** 2
+    # the same eight polynomials counted on their own, n = 1 to 4,000
+    for (b, c), want in {(2, 41): 1707, (0, 1): 700, (0, 15): 649, (-2, 1): 582,
+                         (0, 3): 580, (2, 1): 566, (2, 5): 473, (2, 3): 255}.items():
+        f = [4 * n * n + b * n + c for n in range(1, 4001)]
+        got = sum(1 for v in f if _is_prime(v))
+        pred = spiral_constant(b, c) * sum(1 / log(v) for v in f)
+        good &= got == want and abs(got - pred) <= 0.03 * pred
     check("Section 9: the spiral's diagonals, strike classes and their counts", good)
 
     # Proposition 6
