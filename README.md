@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 73 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 74 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
