@@ -41,6 +41,7 @@ __all__ = [
     "gaussian_exponent", "angle_decomposition", "arctan_formula",
     "odd_factorial_quotient", "factorial_formula", "wilson_root", "gaussian_gcd",
     "jacobi", "mirror_plane", "mirror_test", "strong_test", "circle_test", "wilson_test", "prime_check",
+    "circle_rectangles", "principal_form", "form_points", "rectangle_test", "euler_factor",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -705,6 +706,92 @@ def prime_check(n: int) -> tuple[bool, str]:
     if not mirror_test(n):
         return False, f"fails the mirror: (2 + sqrt({mirror_plane(n)}))^n is not the conjugate mod n"
     return True, f"probable prime: 6k +- 1, strong base 2, and the mirror in Z[sqrt({mirror_plane(n)})]"
+
+
+def circle_rectangles(n: int) -> list[tuple[int, int]]:
+    """Every (a, b) with a >= b >= 0 and a^2 + b^2 = n: one per rectangle on the circle.
+
+    A pair with a > b > 0 stands for a rectangle of eight points, +-a +- bi
+    and its quarter turn; b = 0 or a = b stands for four points on an axis
+    or a diagonal.  (Section 13)
+    """
+    out = []
+    for b in range(isqrt(n // 2) + 1):
+        a = isqrt(n - b * b)
+        if a * a + b * b == n and a >= b:
+            out.append((a, b))
+    return out
+
+
+def principal_form(d: int) -> dict[str, object]:
+    """The principal form of Q(sqrt(-d)), its discriminant and its units.  (Section 13)
+
+    For d = 3 mod 4 it is x^2 + xy + ((1 + d)/4) y^2, of discriminant -d;
+    otherwise x^2 + d y^2, of discriminant -4d.  The units are 4 for d = 1
+    (the circle, where each rectangle has eight points), 6 for d = 3, and
+    2 for the rest.
+    """
+    if d % 4 == 3:
+        abc, disc = (1, 1, (1 + d) // 4), -d
+    else:
+        abc, disc = (1, 0, d), -4 * d
+    return {"abc": abc, "disc": disc, "units": 4 if d == 1 else 6 if d == 3 else 2}
+
+
+def form_points(n: int, d: int) -> list[tuple[int, int]]:
+    """Every (x, y) with the principal form of Q(sqrt(-d)) equal to n.  (Section 13)
+
+    For d = 1 these are the lattice points of the circle x^2 + y^2 = n; for
+    the other eight d of CLASS_NUMBER_ONE they are the points of an ellipse.
+    """
+    A, B, C = principal_form(d)["abc"]
+    disc = principal_form(d)["disc"]
+    out = []
+    ylim = isqrt(4 * n * A // -disc) if disc else 0
+    for y in range(-ylim, ylim + 1):
+        r = 4 * A * n - (-disc) * y * y                   # (2Ax + By)^2 = 4An - |disc| y^2
+        u = isqrt(r)
+        if u * u != r:
+            continue
+        for uu in {u, -u}:
+            if (uu - B * y) % (2 * A) == 0:
+                out.append(((uu - B * y) // (2 * A), y))
+    return sorted(set(out))
+
+
+def rectangle_test(n: int) -> tuple[bool | None, int]:
+    """Is odd n prime, counted off the circle or an ellipse?  (Section 13)
+
+    In the first field of CLASS_NUMBER_ONE where n splits, n is prime exactly
+    when the principal form represents it in 2w ways, w the units, and every
+    representation is primitive: one rectangle, and no common factor.  Each
+    extra prime factor doubles the count.  None means no field splits n, so
+    the test cannot decide; that happens for about one odd number in 300.
+    """
+    for d in CLASS_NUMBER_ONE:
+        f = principal_form(d)
+        if n % abs(f["disc"]) == 0 or jacobi(f["disc"], n) != 1:
+            continue
+        pts = form_points(n, d)
+        return len(pts) == 2 * f["units"] and all(gcd(x, y) == 1 for x, y in pts), d
+    return None, 0
+
+
+def euler_factor(n: int) -> int:
+    """A proper factor of n from two of its rectangles, or 0.  (Section 13)
+
+    Euler's method: if n = a^2 + b^2 = c^2 + d^2 in two ways, then the
+    greatest common divisor of n with ac + bd, ac - bd, ad + bc or ad - bc
+    is a proper factor.  (Section 13)
+    """
+    r = [p for p in circle_rectangles(n) if p[1] > 0]
+    for i, (a, b) in enumerate(r):
+        for (c, e) in r[i + 1:]:
+            for g in (gcd(n, a * c + b * e), gcd(n, a * c - b * e),
+                      gcd(n, a * e + b * c), gcd(n, a * e - b * c)):
+                if 1 < g < n:
+                    return g
+    return 0
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -2232,6 +2319,43 @@ def verify(loud: bool = True) -> bool:
     good &= all(circle_test(m) == bool(sieve[m]) for m in range(5, 50_000, 4))
     good &= all(wilson_test(m) == bool(sieve[m]) for m in range(2, 2_000))
     check("Section 12: the mirror prime check against the sieve", good)
+
+    # Section 13 - the circle and its rectangles
+    good = True
+    LIM = 50_000
+    sieve = bytearray(LIM)
+    for q in primes_upto(LIM):
+        sieve[q] = 1
+    one_rect = []
+    for m in range(5, LIM, 4):                       # the circle decides n = 1 mod 4 by itself
+        r = circle_rectangles(m)
+        prim = [(a, b) for a, b in r if a > b > 0 and gcd(a, b) == 1]
+        alone = len(prim) == 1 and len(r) == 1
+        good &= alone == bool(sieve[m])
+        if alone:
+            one_rect.append(m)
+    good &= len(one_rect) == sum(sieve[m] for m in range(5, LIM, 4))
+    good &= circle_rectangles(5) == [(2, 1)] and circle_rectangles(65) == [(8, 1), (7, 4)]
+    good &= circle_rectangles(25) == [(5, 0), (4, 3)] and circle_rectangles(45) == [(6, 3)]
+    good &= circle_rectangles(21) == [] and circle_rectangles(1105) == [(33, 4), (32, 9), (31, 12), (24, 23)]
+    good &= all(circle_rectangles(m) == [] for m in range(3, 2000, 4))        # n = 3 mod 4: the circle is empty
+    good &= principal_form(1)["abc"] == (1, 0, 1) and principal_form(7)["abc"] == (1, 1, 2)
+    good &= [principal_form(d)["disc"] for d in CLASS_NUMBER_ONE] == [-4, -8, -3, -7, -11, -19, -43, -67, -163]
+    good &= form_points(5, 1) == sorted((sa * a, sb * b) for a, b in [(2, 1), (1, 2)] for sa in (1, -1) for sb in (1, -1))
+    good &= len(form_points(11, 2)) == 4 and (3, 1) in form_points(11, 2)     # 11 = 3^2 + 2
+    good &= len(form_points(31, 3)) == 12 and len(form_points(23, 7)) == 4
+    undecided = 0
+    for m in range(165, LIM, 2):
+        verdict, _ = rectangle_test(m)
+        if verdict is None:
+            undecided += 1
+        else:
+            good &= verdict == bool(sieve[m])
+    good &= undecided == 77 and rectangle_test(3167) == (None, 0) and sieve[3167]
+    good &= [rectangle_test(m)[1] for m in (1_000_009, 1_000_003, 11, 23, 31, 47)] == [1, 2, 2, 7, 3, 11]
+    good &= euler_factor(1_000_009) in (293, 3413) and 293 * 3413 == 1_000_009
+    good &= euler_factor(65) == 5 and euler_factor(5) == 0 and euler_factor(1105) in (5, 13, 17, 65, 85, 221)
+    check("Section 13: the circle, its rectangles and the factors they give", good)
 
     # Proposition 6
     good = True
