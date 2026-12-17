@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import sys
 from fractions import Fraction
-from math import comb, cos, factorial, isqrt, log, pi, prod
+from math import comb, cos, factorial, hypot, isqrt, log, pi, prod, sin
 from typing import Iterator, Sequence
 
 __all__ = [
@@ -36,7 +36,7 @@ __all__ = [
     "twin_coordinates", "square_window", "window_interior_strikes", "gap_residues", "next_candidate_multiple", "column_period", "vertex_gap", "gap_limits",
     "vertex_gap_bounds", "factorial_run", "covering_run", "triangle_angles", "triangle_tilt", "chains_through", "tilt_factors", "RHIND_2_OVER_N", "mean_split",
     "ulam_number", "diagonal_polynomial", "strike_classes", "spiral_constant",
-    "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit", "gaussian_rectangles",
+    "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit", "gaussian_rectangles", "mirror_squares", "line_fit",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -411,6 +411,33 @@ def gaussian_rectangles(p: int) -> tuple[list[tuple[int, int]], list[tuple[int, 
     b = isqrt(p - a * a)
     first = sorted({(sa * a, sb * b) for sa in (1, -1) for sb in (1, -1)})
     return first, sorted((-y, x) for x, y in first)
+
+
+def mirror_squares(x: int, y: int) -> dict[str, float]:
+    """Grid squares from the cell of x + yi to each of the four mirror lines.
+
+    Each line runs through the middle of a row, a column or a diagonal of
+    cells, so every count ends in a half: |y| - 1/2 to the real axis,
+    |x| - 1/2 to the imaginary axis, and, along a row, |x - y| - 1/2 and
+    |x + y| - 1/2 to the diagonals.  For a Gaussian prime other than
+    +-1 +- i, the axes give one even and one odd count before the half,
+    and both diagonals give odd ones (Proposition 20).
+    """
+    return {"real": abs(y) - 0.5, "imaginary": abs(x) - 0.5,
+            "y=x": abs(x - y) - 0.5, "y=-x": abs(x + y) - 0.5}
+
+
+def line_fit(points: list[tuple[int, int]], angle: float, power: float = 2) -> float:
+    """Sum of |distance|^power from the points to the line through 0 at angle.
+
+    For the Gaussian primes, power 2 gives the same sum for every angle,
+    since each prime's eight copies lie on a circle.  Other powers have no
+    settled winner: which line fits best changes with the radius, and the
+    spread shrinks.  Being mirror lines, the axes and diagonals are balance
+    points of the fit whatever the power.
+    """
+    s, c = sin(angle), cos(angle)
+    return sum(abs(x * s - y * c) ** power for x, y in points)
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -1765,6 +1792,54 @@ def verify(loud: bool = True) -> bool:
     good &= gaussian_rectangles(13) == ([(-3, -2), (-3, 2), (3, -2), (3, 2)],
                                         [(-2, -3), (-2, 3), (2, -3), (2, 3)])
     check("Corollary 19: the diagonal flip of the Gaussian primes", good)
+
+    # Half squares to the mirror lines, and fitting a line
+    good = True
+    for x, y in gp:
+        m = mirror_squares(x, y)
+        good &= all(v + 0.5 == int(v + 0.5) for v in m.values())
+        if abs(x) == abs(y) == 1:
+            good &= m["real"] == m["imaginary"] == 0.5
+            continue
+        if x == 0 or y == 0:
+            good &= min(m["real"], m["imaginary"]) == -0.5
+        else:
+            good &= (m["real"] + 0.5) % 2 != (m["imaginary"] + 0.5) % 2
+        good &= (m["y=x"] + 0.5) % 2 == 1 and (m["y=-x"] + 0.5) % 2 == 1
+    good &= [mirror_squares(*z)["real"] for z in ((22, 17), (13, 20))] == [16.5, 19.5]
+    disk = [(x, y) for x, y in gp if hypot(x, y) <= 60]
+    good &= len(disk) == 2016
+    good &= sum(x for x, _ in disk) == sum(y for _, y in disk) == 0
+    good &= sum(x * y for x, y in disk) == 0
+    good &= sum(x * x for x, _ in disk) == sum(y * y for _, y in disk) == 1676674
+    angles = [k * pi / 180 for k in (0, 10, 22.5, 45, 70)]
+    good &= all(abs(line_fit(disk, t) - 1676674) < 1e-3 for t in angles)
+    for a, b in ((22, 17), (13, 20), (3, 2)):
+        good &= all(abs(line_fit(gaussian_orbit(a, b), t) - 4 * (a * a + b * b)) < 1e-6 for t in angles)
+    # any other power has no settled winner: it flips with the radius and the
+    # spread shrinks, as Hecke's equidistribution of the angles predicts
+    big = [(x, y) for x in range(-100, 101) for y in range(-100, 101)
+           if hypot(x, y) <= 100 and gprime(x, y)]
+    good &= len(big) == 4928
+    f60 = [line_fit(disk, t, 4) for t in (0, pi / 4)]
+    f100 = [line_fit(big, t, 4) for t in (0, pi / 4)]
+    good &= f60[1] < f60[0] and f100[0] < f100[1]
+    good &= abs(f100[0] - f100[1]) / min(f100) < abs(f60[0] - f60[1]) / min(f60)
+    # the table of fits, as printed
+    table = {(1, 60): [48454, 48593, 48700], (1, 100): [199542, 199569, 199495],
+             (2, 60): [1676674] * 3, (2, 100): [11517586] * 3,
+             (4, 60): ["2.994e+09", "2.954e+09", "2.915e+09"],
+             (4, 100): ["5.642e+10", "5.652e+10", "5.662e+10"]}
+    for (k, r), want in table.items():
+        got = [line_fit(disk if r == 60 else big, a * pi / 180, k) for a in (0, 22.5, 45)]
+        good &= [f"{v:.3e}" for v in got] == want if k == 4 else [round(v) for v in got] == want
+    l1 = [line_fit(disk, j * pi / 360, 1) for j in range(91)]
+    good &= min(range(91), key=l1.__getitem__) == 9          # 4.5 degrees: not a mirror line
+    eps = 1e-4
+    for t in (0, pi / 4):                                   # balance points of every fit
+        for k in (1, 2, 3, 4):
+            good &= abs(line_fit(disk, t + eps, k) - line_fit(disk, t - eps, k)) < 1e-6 * line_fit(disk, t, k)
+    check("Section 9: half squares to the mirror lines, and fitting a line", good)
 
     # Proposition 6
     good = True
