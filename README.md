@@ -62,9 +62,12 @@ ulam_number(20, -20)                               # 1681 = 41^2, where the ray 
 diagonal_polynomial(0, 0, 1, 1)                    # (-2, 1, 0): the ray up-right from 1 carries 4n^2 - 2n + 1
 strike_classes(-2, 1, 7)                           # [5, 6]: 7 strikes that ray twice, mirrored (5 + 6 = -b/4 = 4 mod 7)
 spiral_constant(2, 41)                             # 6.65: no prime below 41 strikes Euler's ray, so it is bright
+diagonal_field(2, 41)                              # k = 163: 4f = (4n + 1)^2 + 163, a norm in Q(sqrt(-163))
+strike_sieve(1, 0, 1, 10**6)                       # the 54,110 n <= 10^6 with n^2 + 1 prime: the Gaussian primes n + i
+gaussian_candidate(2, 1)                           # True: even + i*odd; only +-1 +- i break the parity rule
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 and 18 — thirty-four checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 and 18 — thirty-five checks in a few seconds.
 
 ## The paper in short
 
