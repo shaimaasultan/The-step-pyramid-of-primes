@@ -1982,6 +1982,31 @@ def verify(loud: bool = True) -> bool:
     for t in angles:
         bins[min(3, int(t / (pi / 8)))] += 1
     good &= len(angles) == 4783 and bins == [1191, 1197, 1201, 1194]
+    # Remark: the three places of the Gaussian primes, found by trial division alone
+    R = 30
+    pts = [(x, y) for x in range(-R, R + 1) for y in range(-R, R + 1)]
+    def divides(w, z):
+        (u, v), (x, y) = w, z
+        d = u * u + v * v
+        return (x * u + y * v) % d == 0 and (y * u - x * v) % d == 0
+    small = [w for w in pts if 1 < w[0] ** 2 + w[1] ** 2]
+    def g_prime(z):
+        N = z[0] ** 2 + z[1] ** 2
+        return N > 1 and not any(w[0] ** 2 + w[1] ** 2 < N and divides(w, z) for w in small)
+    for z in pts:
+        if not g_prime(z):
+            continue
+        x, y = abs(z[0]), abs(z[1])
+        if x == 0 or y == 0:                                  # on an axis: a prime 3 mod 4, radius p
+            q = x + y
+            good &= _is_prime(q) and q % 4 == 3
+        elif x == y:                                          # on a diagonal: only +-1 +- i
+            good &= x == 1
+        else:                                                 # elsewhere: norm a prime 1 mod 4
+            good &= _is_prime(x * x + y * y) and (x * x + y * y) % 4 == 1
+    good &= all((a * a + b * b) % 4 != 3 for a in range(8) for b in range(8))
+    good &= not g_prime((13, 0)) and not g_prime((5, 0)) and g_prime((7, 0)) and g_prime((0, 19))
+    good &= g_prime((3, 2)) and g_prime((1, 1)) and not g_prime((3, 3))
     check("Section 10: the circles in e^x form, angle sums and Machin", good)
 
     # Section 11 - from the factorial to the circle
