@@ -118,7 +118,7 @@ code{font-size:.92em}
 <section class="band sec"><div class="in main">
 <div>
 <h2>The Gaussian integers</h2>
-<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern. Counted on the grid, every prime is a whole number and a half from each mirror line: odd to both diagonals, and even to one axis and odd to the other. Each point is also e^(½ ln N + iθ): the norm N picks its circle and the angle θ its place on it, and multiplying points adds these exponents (Section 10). Each prime p = a² + b² gives two rectangles: ±a ± bi with odd + i·even corners, and its quarter turn ±b ± ai with even + i·odd corners. Show one parity class at a time: the odd + i·even primes, turned by 90°, are the even + i·odd ones, and with ±1 ± i the two draw the whole plane.</p>
+<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern. Counted on the grid, every prime is a whole number and a half from each mirror line: odd to both diagonals, and even to one axis and odd to the other. Each point is also e^(½ ln N + iθ): the norm N picks its circle and the angle θ its place on it, and multiplying points adds these exponents (Section 10). For a prime norm p ≡ 1 (mod 4) it also shows Wilson's factorial ((p − 1)/2)! mod p, a square root of −1, and where Euclid's algorithm takes it on the circle (Section 11). Each prime p = a² + b² gives two rectangles: ±a ± bi with odd + i·even corners, and its quarter turn ±b ± ai with even + i·odd corners. Show one parity class at a time: the odd + i·even primes, turned by 90°, are the even + i·odd ones, and with ±1 ± i the two draw the whole plane.</p>
 <canvas id="gv" role="img" aria-label="Gaussian integer plane with Gaussian primes lit"></canvas>
 <div class="key">
 <span style="--c:var(--pr)">Gaussian prime</span>
@@ -303,6 +303,11 @@ function gdetails(){
   let extra='';
   if(N>2&&isPrime(N)&&N%4==1){let a=0,b=0;for(a=1;a*a<N;a++){b=Math.round(Math.sqrt(N-a*a));if(a*a+b*b==N)break}
     const r=mod(a*inv(b,N),N);extra=`<dt>Splits</dt><dd>${N} = (${a} + ${b}i)(${a} − ${b}i)</dd><dt>Strikes n² + 1 at</dt><dd>n ≡ ${Math.min(r,N-r)}, ${Math.max(r,N-r)} (mod ${N})</dd>`;
+    let w=1;for(let k=2;k<=(N-1)/2;k++)w=w*k%N;             // Wilson: ((N-1)/2)! mod N   (Section 11)
+    let [u,v]=[N,0],[s2,t2]=[w,1];
+    while(s2||t2){const n2=s2*s2+t2*t2,qr=Math.round((u*s2+v*t2)/n2),qi=Math.round((v*s2-u*t2)/n2);
+      [u,v,s2,t2]=[s2,t2,u-(qr*s2-qi*t2),v-(qr*t2+qi*s2)]}
+    extra+=`<dt>From the factorial</dt><dd>((${N} − 1)/2)! = ${(N-1)/2}! ≡ ${w} (mod ${N}), and ${w}² + 1 = ${fmt(w*w+1)} = ${N} · ${fmt((w*w+1)/N)}: a strike class. Euclid on ${N} and ${w} + i ends at ${gz(u,v)}, on this circle (Section 11)</dd>`;
     if(x&&y){const n1=mod(x*inv(y,N),N),n2=mod(y*inv(x,N),N);
       extra+=`<dt>Flip</dt><dd>${gz(y,x)}, ${opp?(mod(y,2)==0?'even + i·odd':'odd + i·even'):''}</dd><dt>Mirror classes</dt><dd>${z} divides n + i at n ≡ ${n1}; its flip at n ≡ ${n2} ≡ −${n1} (mod ${N})</dd>`}}
   if(y==1||y==-1)extra+=`<dt>n² + 1</dt><dd>${fmt(x*x+1)}, ${isPrime(x*x+1)?'<span class="pr">prime</span>':'not prime'}</dd>`;

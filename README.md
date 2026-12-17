@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 69 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 73 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
@@ -73,9 +73,13 @@ line_fit(gaussian_orbit(17, 10), 0.3)              # 1556.0 = 4 * 389, the same 
 gaussian_exponent(13)                              # (1.2825, 0.5880): 3 + 2i = e^(1/2 ln 13 + 0.588 i)
 angle_decomposition(239)                           # [(2, 1, 1), (13, 4, -1)]: arctan(1/239) = th2 - 4 th13 mod pi/2
 arctan_formula([(4, 5), (-1, 239)])                # True: Machin's formula, checked exactly
+odd_factorial_quotient(7)                          # 105.0 = 7!/(2^3 * 3!) = 7!! = 7 * 5 * 3 * 1
+factorial_formula(7)                               # 1.3229 = sqrt(7)/2, as for every x
+wilson_root(13)                                    # 5 = 6! mod 13, and 5^2 + 1 = 26 = 2 * 13
+gaussian_gcd((13, 0), (5, 1))                      # [(13, 0), (5, 1), (-2, -3)]: ends on the circle sqrt(13)
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10 — thirty-eight checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, and the factorial formula and Wilson's root of Section 11 — thirty-nine checks in a few seconds.
 
 ## The paper in short
 
@@ -135,6 +139,8 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - read how many grid squares a point is from each mirror line: always a whole number and a half,
   odd to both diagonals and even to one axis and odd to the other,
 - read any point's exponential form `e^(½ ln N + iθ)`, its circle and its angle (Section 10),
+- for a prime norm p ≡ 1 (mod 4), read Wilson's factorial `((p − 1)/2)! mod p` and where Euclid's algorithm
+  takes it on the circle (Section 11),
 - and run the forward sieve on `n² + 1` and five of the diagonals up to `n = 1,000,000`.
 
 ## How to cite
