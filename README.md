@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 79 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 84 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
@@ -84,9 +84,13 @@ mirror_plane(13)                                   # 2: 13 stays prime in Z[sqrt
 mirror_test(7)                                     # True: (2 + i)^7 = 2 - i (mod 7), the mirror image
 prime_check(2047)                                  # (False, 'fails the mirror: ...'): 2047 = 23 * 89 fools the strong test
 prime_check(1000003)                               # (True, 'probable prime: 6k +- 1, strong base 2, and the mirror in Z[sqrt(-1)]')
+circle_rectangles(65)                              # [(8, 1), (7, 4)]: two rectangles, so 65 is composite
+circle_rectangles(5)                               # [(2, 1)]: one rectangle, coprime corners, so 5 is prime
+rectangle_test(11)                                 # (True, 2): no points on the circle, one on x^2 + 2y^2
+euler_factor(1000009)                              # 3413, from its two rectangles; 293 * 3413 = 1000009
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, and the mirror prime check of Section 12, and the partial mirror lines — forty-one checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, the mirror prime check of Section 12, the partial mirror lines, and the circle test of Section 13 — forty-two checks in a few seconds.
 
 ## The paper in short
 
