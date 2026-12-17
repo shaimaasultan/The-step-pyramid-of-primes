@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import sys
 from fractions import Fraction
-from math import atan, atan2, comb, cos, exp, factorial, gamma, hypot, isqrt, log, pi, prod, sin, sqrt
+from math import atan, atan2, comb, cos, exp, factorial, gamma, gcd, hypot, isqrt, log, pi, prod, sin, sqrt
 from typing import Iterator, Sequence
 
 __all__ = [
@@ -39,6 +39,7 @@ __all__ = [
     "diagonal_field", "strike_sieve", "gaussian_candidate", "gaussian_orbit", "gaussian_rectangles", "mirror_squares", "line_fit",
     "gaussian_exponent", "angle_decomposition", "arctan_formula",
     "odd_factorial_quotient", "factorial_formula", "wilson_root", "gaussian_gcd",
+    "jacobi", "mirror_plane", "mirror_test", "strong_test", "circle_test", "wilson_test", "prime_check",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -546,6 +547,130 @@ def gaussian_gcd(a: tuple[int, int], b: tuple[int, int]) -> list[tuple[int, int]
         a, b = b, (x - (qr * u - qi * v), y - (qr * v + qi * u))
         steps.append(b)
     return steps[:-1]
+
+
+def jacobi(a: int, n: int) -> int:
+    """The Jacobi symbol (a/n) for odd n > 0: +1, -1, or 0 when gcd(a, n) > 1.  (Section 12)"""
+    a %= n
+    r = 1
+    while a:
+        while a % 2 == 0:
+            a //= 2
+            if n % 8 in (3, 5):
+                r = -r
+        a, n = n, a
+        if a % 4 == 3 and n % 4 == 3:
+            r = -r
+        a %= n
+    return r if n == 1 else 0
+
+
+def mirror_plane(n: int) -> int:
+    """The first D in -1, 2, -2, 3, -3, 5, ... with jacobi(D, n) = -1, or 0.  (Section 12)
+
+    In Z[sqrt D] a prime n with (D/n) = -1 stays prime: it sits on the axis
+    of that plane, as p = 3 mod 4 does among the Gaussian integers (D = -1).
+    0 means some D shares a factor with n before such a D is found.
+    """
+    d = 1
+    while True:
+        for D in ((-1,) if d == 1 else (d, -d)):
+            if D > 0 and isqrt(D) ** 2 == D:
+                continue
+            j = jacobi(D, n)
+            if j == -1:
+                return D
+            if j == 0 and gcd(D, n) < n:
+                return 0
+        d += 1
+
+
+def mirror_test(n: int) -> bool:
+    """The mirror: z^n = conj(z) (mod n) for z = 2 + sqrt D in the plane of n.  (Section 12)
+
+    Raising z = e^(r + i theta) to the n-th power multiplies its angle by n;
+    for a prime n that stays prime in Z[sqrt D], this is Frobenius, which
+    reflects z in the real axis.  Odd n > 1, not a square.
+    """
+    if n < 2 or n % 2 == 0:
+        return n == 2
+    if isqrt(n) ** 2 == n:
+        return False
+    D = mirror_plane(n)
+    if D == 0:
+        return any(n == q for q in (3, 5, 7))
+    g = gcd(4 - D, n)                                          # z must be a unit mod n
+    if g != 1:
+        return g == n and _is_prime(n)
+    x, y, r0, r1, e = 2, 1, 1, 0, n
+    while e:
+        if e & 1:
+            r0, r1 = (r0 * x + D * r1 * y) % n, (r0 * y + r1 * x) % n
+        x, y = (x * x + D * y * y) % n, (2 * x * y) % n
+        e >>= 1
+    return (r0, r1) == (2, n - 1)
+
+
+def strong_test(n: int, a: int = 2) -> bool:
+    """The strong (Miller-Rabin) test of odd n > 2 to the base a.  (Section 12)"""
+    d, r = n - 1, 0
+    while d % 2 == 0:
+        d //= 2
+        r += 1
+    x = pow(a, d, n)
+    if x in (1, n - 1):
+        return True
+    for _ in range(r - 1):
+        x = x * x % n
+        if x == n - 1:
+            return True
+    return False
+
+
+def circle_test(n: int) -> bool:
+    """Exact test for n = 1 mod 4, from the circle.  (Section 12)
+
+    n is prime exactly when it is not a square and has one a^2 + b^2 with
+    a > b > 0, with gcd(a, b) = 1.  About sqrt(n)/2 steps.
+    """
+    if n % 4 != 1 or n == 1 or isqrt(n) ** 2 == n:
+        return False
+    reps = [(isqrt(n - b * b), b) for b in range(1, isqrt(n // 2) + 1)
+            if isqrt(n - b * b) ** 2 == n - b * b and isqrt(n - b * b) > b]
+    return len(reps) == 1 and gcd(*reps[0]) == 1
+
+
+def wilson_test(n: int) -> bool:
+    """Exact test from Wilson's theorem: (n - 1)! = -1 (mod n).  About n steps.  (Section 12)"""
+    if n < 2:
+        return False
+    f = 1
+    for k in range(2, n):
+        f = f * k % n
+    return f == n - 1
+
+
+def prime_check(n: int) -> tuple[bool, str]:
+    """The pyramid, the strong test to base 2 and the mirror, with the reason.  (Section 12)
+
+    Fast (about log n steps).  It agrees with a sieve below 3,000,000; like
+    the Baillie-PSW test it follows, it has no known counterexample but no
+    proof either.  _is_prime is the proven test, exact below 2^64.
+    """
+    if n < 2:
+        return False, "below 2"
+    if n in (2, 3):
+        return True, "2 and 3 are the base of the pyramid"
+    if n % 6 not in (1, 5):
+        return False, f"{n} = 6k + {n % 6}: not a candidate vertex, divisible by {2 if n % 2 == 0 else 3}"
+    for q in (5, 7, 11, 13):
+        if n % q == 0:
+            return n == q, f"{n} is {'the prime ' + str(q) if n == q else 'divisible by ' + str(q)}"
+    if not strong_test(n):
+        return False, "fails the strong test to base 2"
+    if not mirror_test(n):
+        return False, f"fails the mirror: (2 + sqrt({mirror_plane(n)}))^n is not the conjugate mod n"
+    return True, f"probable prime: 6k +- 1, strong base 2, and the mirror in Z[sqrt({mirror_plane(n)})]"
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -2036,6 +2161,27 @@ def verify(loud: bool = True) -> bool:
     good &= gaussian_gcd((13, 0), (5, 1)) == [(13, 0), (5, 1), (-2, -3)]
     good &= all((wilson_root(p) ** 2 + 1) % p == 2 for p in (3, 7, 11, 19, 23))   # p = 3 mod 4: +1, not -1
     check("Section 11: the factorial formula, Wilson's root and the circle", good)
+
+    # Section 12 - a prime check from the mirror
+    good = True
+    LIM = 1_000_000
+    sieve = bytearray(LIM)
+    for q in primes_upto(LIM):
+        sieve[q] = 1
+    good &= all(mirror_test(q) for q in range(3, 100_000, 2) if sieve[q])          # no prime is lost
+    spsp = [m for m in range(5, LIM, 2) if m % 6 in (1, 5) and not sieve[m] and strong_test(m)]
+    mirror_psp = [m for m in range(9, 100_000, 2) if not sieve[m] and mirror_test(m)]
+    good &= len(spsp) == 46 and spsp[:4] == [2047, 3277, 4033, 4681]
+    good &= mirror_psp == [209, 5473, 13529, 20705, 22577, 29681, 50369, 63545, 82697]
+    good &= not any(mirror_test(m) for m in spsp)                                 # they never overlap
+    good &= not any(strong_test(m) for m in mirror_psp)
+    good &= all(prime_check(m)[0] == bool(sieve[m]) for m in range(LIM - 20_000, LIM))
+    good &= all(prime_check(m)[0] == bool(sieve[m]) for m in range(0, 20_000))
+    good &= all(prime_check(m)[0] == _is_prime(m) for m in spsp + mirror_psp + [561, 1105, 1729, 41041, 46657])
+    good &= [mirror_plane(q) for q in (7, 13, 17, 41, 73, 97)] == [-1, 2, 3, 3, 5, 5]
+    good &= all(circle_test(m) == bool(sieve[m]) for m in range(5, 50_000, 4))
+    good &= all(wilson_test(m) == bool(sieve[m]) for m in range(2, 2_000))
+    check("Section 12: the mirror prime check against the sieve", good)
 
     # Proposition 6
     good = True

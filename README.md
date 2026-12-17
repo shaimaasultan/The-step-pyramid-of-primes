@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 74 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 78 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
@@ -77,9 +77,13 @@ odd_factorial_quotient(7)                          # 105.0 = 7!/(2^3 * 3!) = 7!!
 factorial_formula(7)                               # 1.3229 = sqrt(7)/2, as for every x
 wilson_root(13)                                    # 5 = 6! mod 13, and 5^2 + 1 = 26 = 2 * 13
 gaussian_gcd((13, 0), (5, 1))                      # [(13, 0), (5, 1), (-2, -3)]: ends on the circle sqrt(13)
+mirror_plane(13)                                   # 2: 13 stays prime in Z[sqrt 2]
+mirror_test(7)                                     # True: (2 + i)^7 = 2 - i (mod 7), the mirror image
+prime_check(2047)                                  # (False, 'fails the mirror: ...'): 2047 = 23 * 89 fools the strong test
+prime_check(1000003)                               # (True, 'probable prime: 6k +- 1, strong base 2, and the mirror in Z[sqrt(-1)]')
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, and the factorial formula and Wilson's root of Section 11 — thirty-nine checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, and the mirror prime check of Section 12 — forty checks in a few seconds.
 
 ## The paper in short
 
