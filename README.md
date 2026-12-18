@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 89 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 91 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
@@ -93,9 +93,12 @@ class_from_bits(split_bits(13))                    # 13: three planes name the c
 zeta8_norm(-4, -4, -2, 1)                          # 17 = A^2 - 2B^2, the norm in Z[zeta8]
 zeta8_factors(17), zeta8_factors(7)                # (4, 2): p = 1 mod 8 splits into four primes
 len(octagonal_set(6.5))                            # 153 points, carried onto itself by an eighth turn
+eisenstein_prime(3, 1), eisenstein_prime(2, 0)     # (True, True): norm 7 splits, 2 stays whole
+len(eisenstein_orbit(3, 1))                        # 12 copies, one in each sector of the hexagonal plane
+eisenstein_sector(11, 3), eisenstein_sector(2, 1)  # (0, None): None means it sits on a mirror line
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, the mirror prime check of Section 12, the partial mirror lines, the circle test of Section 13, the eight classes mod 24 of Section 14 and the eighth roots of unity of Section 15 — forty-four checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, the mirror prime check of Section 12, the partial mirror lines, the circle test of Section 13, the eight classes mod 24 of Section 14, the eighth roots of unity of Section 15 and the twelve sectors of Section 16 — forty-five checks in a few seconds.
 
 ## The paper in short
 

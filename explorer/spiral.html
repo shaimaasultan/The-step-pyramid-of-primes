@@ -153,6 +153,32 @@ code{font-size:.92em}
 </aside>
 </div></section>
 
+<section class="band sec"><div class="in main">
+<div>
+<h2>The hexagonal plane</h2>
+<p>The Gaussian plane has four mirror lines through 0 — the two axes and the two diagonals — so it folds into eight sectors, and every Gaussian prime has eight copies (Corollary 19). The hexagonal plane is the same thought with six units instead of four. Here each point is a + bω, ω = (−1 + √−3)/2, the plane of the form x² + xy + y² that settles the numbers ≡ 3 (mod 4) in Section 13, and its norm is a² − ab + b². Its six units give <b>six</b> mirror lines, three through the units at 0°, 60° and 120° and three through the midpoints at 30°, 90° and 150°, so it folds into <b>twelve</b> sectors of 30°. The twelve maps are z ↦ uz and z ↦ u·z̄ for the six units u, and each one carries a prime to a prime, so every point off the mirror lines has twelve copies and every point on one has six. The twelve sectors hold exactly equal numbers of primes, which is why the tint repeats: four colours, three times round, and each colour band holds the same pattern as the others of its colour. Here a prime p ≡ 1 (mod 3) splits into twelve points of norm p, one per sector; p ≡ 2 (mod 3) stays whole, as p itself, of norm p²; and 3 = −ω²(2 + ω)² ramifies, the plane's own exceptional prime, as 2 is the Gaussian plane's. That 2 and 3 are the two planes' exceptional primes is where the pyramid's 6 comes from. Click any point to see its norm, its sector and its copies.</p>
+<canvas id="hv" role="img" aria-label="Hexagonal lattice with Eisenstein primes lit and the twelve sectors tinted"></canvas>
+<div class="key">
+<span style="--c:var(--pr)">Eisenstein prime</span>
+<span style="--c:var(--ev)">Not prime</span>
+<span style="--c:var(--fp)">The twelve copies of the chosen point</span>
+<span style="--c:var(--tw)">The twelve sectors, four colours three times round</span>
+</div>
+</div>
+<aside>
+<div class="box">
+<h3>Plane</h3>
+<label for="hrad">Show points out to |z| = <span id="hradV"></span>, so norm <span id="hradN"></span></label>
+<input type="range" id="hrad" min="6" max="40" value="16">
+<label class="chk" for="hwheel"><input type="checkbox" id="hwheel" checked> Tint the twelve sectors</label>
+<label class="chk" for="hlines"><input type="checkbox" id="hlines" checked> Draw the six mirror lines</label>
+<label class="chk" for="horb"><input type="checkbox" id="horb" checked> Ring the copies of the chosen point</label>
+<label class="chk" for="hall"><input type="checkbox" id="hall"> Show the points that are not prime</label>
+</div>
+<div class="box" id="hdet" aria-live="polite"></div>
+</aside>
+</div></section>
+
 <section class="band sec"><div class="in">
 <h2>A sieve by striking forward</h2>
 <p>Write v[n] = f(n) and walk n once. At each turn v[n] holds what no earlier prime removed: if it is still f(n), then f(n) is prime. Each prime found then strikes its two mirrored classes, n and −b/a − n mod p, from there on. For n² + 1 what is left at a turn is always 1 or a single prime, the norm of a Gaussian prime, so no large number is ever tested.</p>
@@ -417,14 +443,92 @@ function srun(){
 function strikesGen(a,b,c,p){let r=0;for(let n=0;n<p;n++)if(mod(a*n*n+b*n+c,p)==0)r++;return r}
 $('sf').onsubmit=e=>{e.preventDefault();$('sfig').innerHTML='<div><b>…</b>running the walk</div>';$('snote').textContent='';setTimeout(srun,30)};
 
+
+/* ---------- hexagonal plane (pyramid.py: eisenstein_prime, eisenstein_orbit) ---------- */
+const hst={R:16,wheel:true,lines:true,orb:true,all:false,sel:[11,3]};
+const hv=$('hv'),RT3=Math.sqrt(3);
+const HWHEEL=['--tw','--pr','--co','--base'];
+const HUNITS=[[1,0],[1,1],[0,1],[-1,0],[-1,-1],[0,-1]];
+function hnorm(a,b){return a*a-a*b+b*b}
+function hprime(a,b){const n=hnorm(a,b);if(n<2)return false;if(isPrime(n))return true;
+  const r=Math.round(Math.sqrt(n));return r*r==n&&isPrime(r)&&mod(r,3)==2}
+function hxy(a,b){return [a-b/2,b*RT3/2]}
+function hmul(p,u){const [a,b]=p,[c,d]=u;return [a*c-b*d,a*d+b*c-b*d]}
+function horbit(a,b){const o=new Map();
+  for(const q of [[a,b],[a-b,-b]])for(const u of HUNITS){const r=hmul(q,u);o.set(r[0]+','+r[1],r)}
+  return [...o.values()]}
+function hsector(a,b){if(a==0&&b==0)return null;const [x,y]=hxy(a,b);
+  const t=mod(Math.atan2(y,x),2*Math.PI)/(Math.PI/6);
+  return Math.abs(t-Math.round(t))<1e-9?null:mod(Math.round(Math.floor(t)),12)}
+function hw(a,b){const re=(a<0?'−':'')+Math.abs(a);if(b==0)return re||'0';
+  const im=`${Math.abs(b)==1?'':Math.abs(b)}ω`;if(a==0)return (b<0?'−':'')+im;
+  return `${re}${b<0?' − ':' + '}${im}`}
+function hdraw(){
+  const R=hst.R,{g,w}=sizeCanvas(hv,1),k=w/(2.18*R),cx=w/2,cy=w/2;
+  const X=x=>cx+x*k,Y=y=>cy-y*k,rad=Math.max(1.6,Math.min(7,k*0.34));
+  g.fillStyle=C['--bg'];g.fillRect(0,0,w,w);
+  if(hst.wheel){g.globalAlpha=.17;                       // twelve sectors, four colours three times round
+    for(let i=0;i<12;i++){g.fillStyle=C[HWHEEL[i%4]];g.beginPath();g.moveTo(cx,cy);
+      g.arc(cx,cy,R*k,-(i+1)*Math.PI/6,-i*Math.PI/6);g.closePath();g.fill()}
+    g.globalAlpha=1}
+  if(hst.lines){g.strokeStyle=hst.wheel?C['--bg']:C['--line'];g.lineWidth=hst.wheel?2:1;
+    g.beginPath();for(let i=0;i<6;i++){const th=i*Math.PI/6;
+      g.moveTo(X(-R*Math.cos(th)),Y(-R*Math.sin(th)));g.lineTo(X(R*Math.cos(th)),Y(R*Math.sin(th)))}
+    g.stroke()}
+  g.strokeStyle=C['--mut'];g.lineWidth=1;g.beginPath();g.arc(cx,cy,R*k,0,2*Math.PI);g.stroke();
+  const L=Math.ceil(2*R/RT3)+2;
+  for(let a=-L;a<=L;a++)for(let b=-L;b<=L;b++){
+    if(a==0&&b==0)continue;const n=hnorm(a,b);if(n>R*R)continue;
+    const pr=hprime(a,b);if(!pr&&!hst.all)continue;
+    const [x,y]=hxy(a,b);g.fillStyle=pr?C['--pr']:C['--ev'];
+    g.beginPath();g.arc(X(x),Y(y),pr?rad:rad*0.6,0,2*Math.PI);g.fill()}
+  const [sa,sb]=hst.sel;
+  if(hst.orb&&(sa||sb)){const lw=Math.max(2,rad/1.8);
+    for(const [a,b] of horbit(sa,sb)){if(hnorm(a,b)>R*R)continue;const [x,y]=hxy(a,b);
+      g.beginPath();g.arc(X(x),Y(y),rad*2.1,0,2*Math.PI);
+      g.strokeStyle=C['--bg'];g.lineWidth=lw+2.5;g.stroke();
+      g.strokeStyle=C['--fp'];g.lineWidth=lw;g.stroke()}
+    g.strokeStyle=C['--mut'];g.lineWidth=1;g.setLineDash([3,5]);
+    g.beginPath();g.arc(cx,cy,Math.sqrt(hnorm(sa,sb))*k,0,2*Math.PI);g.stroke();g.setLineDash([])}
+  if(sa||sb){const [x,y]=hxy(sa,sb);g.strokeStyle=C['--ink'];g.lineWidth=2.5;
+    g.beginPath();g.arc(X(x),Y(y),rad*3,0,2*Math.PI);g.stroke()}
+  hdetails()}
+function hdetails(){
+  const [a,b]=hst.sel,n=hnorm(a,b),pr=hprime(a,b),s=hsector(a,b),o=horbit(a,b);
+  let why;
+  if(n==3)why='3 = −ω²(2 + ω)²: the one prime that ramifies here, as 2 does in the Gaussian plane';
+  else if(pr&&isPrime(n))why=`norm ${fmt(n)} is prime, so the point is: it is one of the twelve pieces of ${fmt(n)} ≡ 1 (mod 3)`;
+  else if(pr)why=`norm ${fmt(n)} = ${Math.round(Math.sqrt(n))}², and ${Math.round(Math.sqrt(n))} ≡ 2 (mod 3) stays whole here`;
+  else if(n<2)why='a unit or zero: neither prime nor composite';
+  else why=`norm ${fmt(n)} is composite and not the square of an inert prime`;
+  $('hdet').innerHTML=`<h3>${hw(a,b)}</h3><dl>`+
+    `<dt>Norm a² − ab + b²</dt><dd>${fmt(n)}</dd>`+
+    `<dt>Eisenstein prime</dt><dd class="${pr?'pr':''}">${pr?'yes':'no'} — ${why}</dd>`+
+    `<dt>Sector</dt><dd>${s===null?'on a mirror line, in none of the twelve':`${s+1} of 12, from ${s*30}° to ${(s+1)*30}°`}</dd>`+
+    `<dt>Copies</dt><dd>${o.length} — ${o.length==12?'off every mirror line, so the full twelve':'on a mirror line, so six not twelve'}</dd>`+
+    `<dt>Where it sits</dt><dd>|z| = ${Math.sqrt(n).toFixed(3)}, θ = ${(mod(Math.atan2(...hxy(a,b).reverse()),2*Math.PI)*180/Math.PI).toFixed(1)}°</dd></dl>`}
+hv.onclick=e=>{const rc=hv.getBoundingClientRect(),R=hst.R,k=rc.width/(2.18*R);
+  const x=(e.clientX-rc.left-rc.width/2)/k,y=(rc.height/2-(e.clientY-rc.top))/k;
+  let best=null,bd=1e9;const b0=Math.round(y/(RT3/2)),a0=Math.round(x+b0/2);
+  for(let da=-2;da<=2;da++)for(let db=-2;db<=2;db++){
+    const a=a0+da,b=b0+db,[px,py]=hxy(a,b),d=Math.hypot(px-x,py-y);
+    if(d<bd){bd=d;best=[a,b]}}
+  if(best&&hnorm(...best)<=R*R){hst.sel=best;hdraw()}};
+const hradLab=()=>{$('hradV').textContent=hst.R;$('hradN').textContent=fmt(hst.R*hst.R)};
+$('hrad').oninput=e=>{hst.R=+e.target.value;hradLab();hdraw()};hradLab();
+$('hwheel').onchange=e=>{hst.wheel=e.target.checked;hdraw()};
+$('hlines').onchange=e=>{hst.lines=e.target.checked;hdraw()};
+$('horb').onchange=e=>{hst.orb=e.target.checked;hdraw()};
+$('hall').onchange=e=>{hst.all=e.target.checked;hdraw()};
+
 /* ---------- start ---------- */
-function all(){readColors();draw();gdraw()}
+function all(){readColors();draw();gdraw();hdraw()}
 $('figs').innerHTML=`<div><b>4n² + bn + c</b>on every diagonal</div><div><b>0, 1 or 2</b>classes struck by each prime</div><div><b>±1 ± i</b>the only same-parity Gaussian primes</div>`;
 readColors();setDir(1,1);
 addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(all,120)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
-go(20,-20,-1,-1);gdraw();srun();
-window.spiralTest={ulam,diag,strikes,constC,strikeSieve,isPrime,ray,st};
+go(20,-20,-1,-1);gdraw();hdraw();srun();
+window.spiralTest={ulam,diag,strikes,constC,strikeSieve,isPrime,ray,st,hnorm,hprime,horbit,hsector,hst};
 }
 </script>
 </body>
