@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 84 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 89 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
@@ -88,9 +88,14 @@ circle_rectangles(65)                              # [(8, 1), (7, 4)]: two recta
 circle_rectangles(5)                               # [(2, 1)]: one rectangle, coprime corners, so 5 is prime
 rectangle_test(11)                                 # (True, 2): no points on the circle, one on x^2 + 2y^2
 euler_factor(1000009)                              # 3413, from its two rectangles; 293 * 3413 = 1000009
+split_bits(13)                                     # (True, False, True): splits on x^2+y^2 and x^2+xy+y^2
+class_from_bits(split_bits(13))                    # 13: three planes name the class mod 24
+zeta8_norm(-4, -4, -2, 1)                          # 17 = A^2 - 2B^2, the norm in Z[zeta8]
+zeta8_factors(17), zeta8_factors(7)                # (4, 2): p = 1 mod 8 splits into four primes
+len(octagonal_set(6.5))                            # 153 points, carried onto itself by an eighth turn
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, the mirror prime check of Section 12, the partial mirror lines, and the circle test of Section 13 — forty-two checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, the mirror prime check of Section 12, the partial mirror lines, the circle test of Section 13, the eight classes mod 24 of Section 14 and the eighth roots of unity of Section 15 — forty-four checks in a few seconds.
 
 ## The paper in short
 

@@ -42,6 +42,8 @@ __all__ = [
     "odd_factorial_quotient", "factorial_formula", "wilson_root", "gaussian_gcd",
     "jacobi", "mirror_plane", "mirror_test", "strong_test", "circle_test", "wilson_test", "prime_check",
     "circle_rectangles", "principal_form", "form_points", "rectangle_test", "euler_factor",
+    "split_bits", "class_from_bits", "zeta8_norm", "zeta8_factors", "zeta8_point",
+    "zeta8_star", "octagonal_set",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -792,6 +794,95 @@ def euler_factor(n: int) -> int:
                 if 1 < g < n:
                     return g
     return 0
+
+
+# The eight classes mod 24, and the plane of the eighth roots of unity.
+CLASSES_MOD_24 = (1, 5, 7, 11, 13, 17, 19, 23)
+
+
+def split_bits(p: int) -> tuple[bool, bool, bool]:
+    """Does p split in Q(i), in Q(sqrt(-2)) and in Q(sqrt(-3))?  (Section 14)
+
+    Three planes of CLASS_NUMBER_ONE, of discriminant -4, -8 and -3, so the
+    three answers depend on p mod 4, mod 8 and mod 3 and nothing else.
+    """
+    return tuple(jacobi(principal_form(d)["disc"], p) == 1 for d in (1, 2, 3))
+
+
+def class_from_bits(bits: tuple[bool, bool, bool]) -> int:
+    """The class mod 24 that those three answers name.  (Proposition 27)
+
+    (Z/24)* has eight elements and every one squares to 1, so it is three
+    independent yes-or-no choices, and the three planes are the three.
+    """
+    for r in CLASSES_MOD_24:
+        if (r % 4 == 1, r % 8 in (1, 3), r % 3 == 1) == tuple(bits):
+            return r
+    raise ValueError("no class")
+
+
+def zeta8_norm(a: int, b: int, c: int, d: int) -> int:
+    """The norm of a + b z + c z^2 + d z^3 in Z[z], z = (1 + i)/sqrt(2).  (Section 15)
+
+    The four embeddings pair off into |sigma_1|^2 = A + B sqrt(2) and
+    |sigma_3|^2 = A - B sqrt(2), so the quartic norm is the Q(sqrt(2)) norm
+    A^2 - 2B^2 of them, with A the sum of the squares of the coefficients.
+    """
+    A = a * a + b * b + c * c + d * d
+    B = a * b + b * c + c * d - d * a
+    return A * A - 2 * B * B
+
+
+def zeta8_factors(p: int) -> int:
+    """How many primes of Z[zeta8] lie over p.  (Proposition 28)
+
+    2 is totally ramified, 2 = unit (1 - z)^4, so one prime lies over it.
+    For odd p the count is 4 / f with f the order of p mod 8: four primes of
+    norm p when p = 1 (mod 8), and otherwise two of norm p^2.
+    """
+    if p == 2:
+        return 1
+    f = 1
+    while pow(p, f, 8) != 1:
+        f += 1
+    return 4 // f
+
+
+def zeta8_point(a: int, b: int, c: int, d: int) -> complex:
+    """a + b z + c z^2 + d z^3 as a point of the plane, z = (1 + i)/sqrt(2)."""
+    r = sqrt(0.5)
+    return complex(a + (b - d) * r, c + (b + d) * r)
+
+
+def zeta8_star(a: int, b: int, c: int, d: int) -> complex:
+    """Its conjugate under z -> z^3: the inner point that the window judges."""
+    r = sqrt(0.5)
+    return complex(a + (d - b) * r, -c + (b + d) * r)
+
+
+def octagonal_set(radius: float) -> list[tuple[int, int, int, int]]:
+    """Z[zeta8] cut down to a discrete eight-fold point set.  (Section 15)
+
+    Z[zeta8] is dense in the plane, so keep only the points whose conjugate
+    falls inside a regular octagon of apothem (1 + sqrt(2))/2: the window of
+    the Ammann-Beenker tiling.  Turning a point by z sends its coefficients
+    to (-d, a, b, c) and its conjugate by z^3, which the octagon survives, so
+    the set is carried onto itself by every eighth of a turn.
+    """
+    lim = (1 + sqrt(2)) / 2
+    out, R = [], int(radius + 4)
+    for a in range(-R, R + 1):
+        for b in range(-R, R + 1):
+            for c in range(-R, R + 1):
+                for d in range(-R, R + 1):
+                    w = zeta8_star(a, b, c, d)
+                    if max(abs(w.real), abs(w.imag),
+                           abs(w.real + w.imag) / sqrt(2),
+                           abs(w.real - w.imag) / sqrt(2)) > lim:
+                        continue
+                    if abs(zeta8_point(a, b, c, d)) <= radius:
+                        out.append((a, b, c, d))
+    return sorted(out)
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -2356,6 +2447,73 @@ def verify(loud: bool = True) -> bool:
     good &= euler_factor(1_000_009) in (293, 3413) and 293 * 3413 == 1_000_009
     good &= euler_factor(65) == 5 and euler_factor(5) == 0 and euler_factor(1105) in (5, 13, 17, 65, 85, 221)
     check("Section 13: the circle, its rectangles and the factors they give", good)
+
+    # Section 14 - the eight classes mod 24
+    good = True
+    units24 = [r for r in range(24) if gcd(r, 24) == 1]
+    good &= tuple(units24) == CLASSES_MOD_24 and len(units24) == 8
+    good &= all(r * r % 24 == 1 for r in units24)          # (Z/24)* is (Z/2)^3: three free bits
+    seen = {}
+    for q in primes_upto(200_000):
+        if q < 5:
+            continue
+        bits = split_bits(q)
+        good &= class_from_bits(bits) == q % 24
+        seen.setdefault(bits, set()).add(q % 24)
+    good &= len(seen) == 8 and all(len(v) == 1 for v in seen.values())
+    good &= {class_from_bits(b) for b in seen} == set(CLASSES_MOD_24)
+    good &= split_bits(13) == (True, False, True) and split_bits(23) == (False, False, False)
+    good &= sorted(r for r in units24 if r % 6 == 1) == [1, 7, 13, 19]
+    good &= sorted(r for r in units24 if r % 6 == 5) == [5, 11, 17, 23]
+    good &= [principal_form(d)["disc"] for d in (1, 2, 3)] == [-4, -8, -3]
+    check("Section 14: the eight classes mod 24, read off three planes", good)
+
+    # Section 15 - the plane of the eighth roots of unity
+    good = True
+    for n in range(1, 13):                                  # a lattice turns only by 1/2, 1/3, 1/4 or 1/6
+        twocos = 2 * cos(2 * pi / n)
+        good &= (abs(twocos - round(twocos)) < 1e-9) == (n in (1, 2, 3, 4, 6))
+    zq = complex(sqrt(0.5), sqrt(0.5))
+    for a in range(-4, 5):                                  # A^2 - 2B^2 is the product of the four embeddings
+        for b in range(-4, 5):
+            for c in range(-4, 5):
+                for d in range(-4, 5):
+                    prod4 = 1
+                    for k in (1, 3, 5, 7):
+                        w = zq ** k
+                        prod4 *= a + b * w + c * w * w + d * w ** 3
+                    good &= abs(prod4.real - zeta8_norm(a, b, c, d)) < 1e-4
+    good &= zeta8_norm(1, 0, 0, 0) == 1 and zeta8_norm(0, 1, 0, 0) == 1
+    good &= zeta8_norm(1, 1, 0, 0) == 2 and zeta8_norm(-4, -4, -2, 1) == 17
+    prime_norms = sorted({zeta8_norm(a, b, c, d) for a in range(-4, 5) for b in range(-4, 5)
+                          for c in range(-4, 5) for d in range(-4, 5)} & set(primes_upto(400)))
+    good &= prime_norms[0] == 2 and all(q % 8 == 1 for q in prime_norms[1:])
+    good &= prime_norms[:5] == [2, 17, 41, 73, 89]
+    roots8 = [(1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1),
+               (-1, 0, 0, 0), (0, -1, 0, 0), (0, 0, -1, 0), (0, 0, 0, -1)]
+    good &= len({zeta8_point(*t) for t in roots8}) == 8          # eight roots of unity: the eighth turn
+    good &= all(zeta8_norm(*t) == 1 and abs(abs(zeta8_point(*t)) - 1) < 1e-9 for t in roots8)
+    good &= zeta8_norm(0, 1, 0, -1) == 4 and abs(zeta8_point(0, 1, 0, -1) - sqrt(2)) < 1e-9
+    good &= zeta8_norm(1, 1, 0, -1) == 1                         # 1 + sqrt 2 is a unit of infinite order,
+    good &= abs(zeta8_point(1, 1, 0, -1)) > 2                    # so the units are not just the eight roots
+    good &= zeta8_factors(2) == 1
+    good &= all(zeta8_factors(q) == (4 if q % 8 == 1 else 2) for q in primes_upto(500) if q > 2)
+    dense = sorted({(a + b * sqrt(0.5)) % 1 for a in range(-3, 4) for b in range(-400, 401)})
+    good &= max(b - a for a, b in zip(dense, dense[1:])) < 0.003      # Z[zeta8] is dense in the plane
+    oct8 = octagonal_set(6.5)
+    good &= len(oct8) == 153
+    seen8 = set(oct8)
+    good &= all((-d, a, b, c) in seen8 for a, b, c, d in oct8)        # an eighth of a turn, exactly
+    good &= all((a, -d, -c, -b) in seen8 for a, b, c, d in oct8)      # and the mirror in the real axis
+    lim8 = (1 + sqrt(2)) / 2
+    edge = min(lim8 - max(abs(w.real), abs(w.imag), abs(w.real + w.imag) / sqrt(2),
+                          abs(w.real - w.imag) / sqrt(2))
+               for w in (zeta8_star(*t) for t in oct8))
+    good &= edge > 1e-6                                               # no point sits on the window's rim
+    pts8 = [zeta8_point(*t) for t in oct8]
+    good &= abs(min(abs(u - v) for i, u in enumerate(pts8) for v in pts8[i + 1:])
+                - 2 * sin(pi / 8)) < 1e-9                             # separated, so not dense
+    check("Section 15: the eighth roots of unity, and why no plane has eight units", good)
 
     # Proposition 6
     good = True
