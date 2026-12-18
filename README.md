@@ -150,9 +150,10 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
 - read how many grid squares a point is from each mirror line: always a whole number and a half,
   odd to both diagonals and even to one axis and odd to the other,
 - draw the partial mirror lines at multiples of 5, which keep the multiples of 5 but not the primes,
-- type a number into the box to be shown where it sits: a prime `p ≡ 1 (mod 4)` at the corners of its
-  one rectangle, a prime `p ≡ 3 (mod 4)` whole on the axes, and a composite with more rectangles than
-  one, or with a common factor in its corners, which gives a factor of it (Section 13),
+- type a number into the box to be shown where it sits, with every one of its points ringed on the
+  grid: a prime `p ≡ 1 (mod 4)` at the eight corners of its one rectangle and its quarter turn, a prime
+  `p ≡ 3 (mod 4)` whole on the axes, and a composite with more rectangles than one, or with a common
+  factor in its corners, which gives a factor of it (Section 13),
 - read any point's exponential form `e^(½ ln N + iθ)`, its circle and its angle (Section 10),
 - for a prime norm p ≡ 1 (mod 4), read Wilson's factorial `((p − 1)/2)! mod p` and where Euclid's algorithm
   takes it on the circle (Section 11),
