@@ -44,6 +44,9 @@ __all__ = [
     "circle_rectangles", "principal_form", "form_points", "rectangle_test", "euler_factor",
     "split_bits", "class_from_bits", "zeta8_norm", "zeta8_factors", "zeta8_point",
     "zeta8_star", "octagonal_set",
+    # Section 16 - the twelve sectors of the hexagonal plane
+    "EISENSTEIN_UNITS", "eisenstein_norm", "eisenstein_prime", "eisenstein_point",
+    "eisenstein_orbit", "eisenstein_sector",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -883,6 +886,93 @@ def octagonal_set(radius: float) -> list[tuple[int, int, int, int]]:
                     if abs(zeta8_point(a, b, c, d)) <= radius:
                         out.append((a, b, c, d))
     return sorted(out)
+
+
+# ---------------------------------------------------------------- Section 16
+# The hexagonal plane folds into twelve sectors, as the Gaussian folds into
+# eight.  Points are written a + b w, w = (-1 + sqrt(-3))/2, so that w^2 =
+# -1 - w and the norm is the form x^2 + xy + y^2 of Section 13 in the variables
+# (a, -b).  Six units give six mirror lines and so twelve sectors of 30 degrees.
+
+EISENSTEIN_UNITS = ((1, 0), (1, 1), (0, 1), (-1, 0), (-1, -1), (0, -1))
+
+
+def eisenstein_norm(a: int, b: int) -> int:
+    """The norm of a + b w, w = (-1 + sqrt(-3))/2.  (Section 16)
+
+    >>> eisenstein_norm(1, 1), eisenstein_norm(2, 1), eisenstein_norm(3, 1)
+    (1, 3, 7)
+    """
+    return a * a - a * b + b * b
+
+
+def eisenstein_prime(a: int, b: int) -> bool:
+    """Is a + b w an Eisenstein prime?  (Section 16)
+
+    Its norm is prime, or its norm is the square of a prime q = 2 (mod 3),
+    which stays whole because it does not split in this plane.
+
+    >>> eisenstein_prime(3, 1), eisenstein_prime(2, 1), eisenstein_prime(2, 0)
+    (True, True, True)
+    >>> eisenstein_prime(4, 0), eisenstein_prime(1, 0)
+    (False, False)
+    """
+    n = eisenstein_norm(a, b)
+    if n < 2:
+        return False
+    if _is_prime(n):
+        return True
+    r = isqrt(n)
+    return r * r == n and _is_prime(r) and r % 3 == 2
+
+
+def eisenstein_point(a: int, b: int) -> complex:
+    """Where a + b w sits in the plane.  (Section 16)"""
+    return complex(a - b / 2, b * sqrt(3) / 2)
+
+
+def _eis_mul(p: tuple[int, int], u: tuple[int, int]) -> tuple[int, int]:
+    """(a + b w)(c + d w), using w^2 = -1 - w."""
+    a, b = p
+    c, d = u
+    return (a * c - b * d, a * d + b * c - b * d)
+
+
+def eisenstein_orbit(a: int, b: int) -> list[tuple[int, int]]:
+    """The images of a + b w under the twelve symmetries of the plane.
+
+    The six units act by multiplication, and conjugation sends a + b w to
+    (a - b) - b w.  Together they are the twelve maps that carry the lattice
+    onto itself.  A point off every mirror line has twelve images; one on a
+    mirror line has six.  Every image is prime exactly when the point is.
+    (Section 16)
+
+    >>> len(eisenstein_orbit(3, 1)), len(eisenstein_orbit(2, 0))
+    (12, 6)
+    >>> sorted(eisenstein_orbit(1, 0)) == sorted(EISENSTEIN_UNITS)
+    True
+    """
+    z = (a, b)
+    conj = (a - b, -b)
+    return sorted({_eis_mul(q, u) for q in (z, conj) for u in EISENSTEIN_UNITS})
+
+
+def eisenstein_sector(a: int, b: int) -> int | None:
+    """Which of the twelve 30-degree sectors a + b w falls in, or None.
+
+    None means the point lies on one of the six mirror lines, which are the
+    sectors' shared edges and belong to no sector.  (Section 16)
+
+    >>> eisenstein_sector(3, 1), eisenstein_sector(1, 3)
+    (0, 3)
+    >>> eisenstein_sector(1, 0) is None, eisenstein_sector(2, 1) is None
+    (True, True)
+    """
+    if a == 0 and b == 0:
+        return None
+    z = eisenstein_point(a, b)
+    t = (atan2(z.imag, z.real) % (2 * pi)) / (pi / 6)
+    return None if abs(t - round(t)) < 1e-9 else int(t) % 12
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -2514,6 +2604,57 @@ def verify(loud: bool = True) -> bool:
     good &= abs(min(abs(u - v) for i, u in enumerate(pts8) for v in pts8[i + 1:])
                 - 2 * sin(pi / 8)) < 1e-9                             # separated, so not dense
     check("Section 15: the eighth roots of unity, and why no plane has eight units", good)
+
+    # Section 16 - the twelve sectors of the hexagonal plane
+    good = all(eisenstein_norm(*u) == 1 for u in EISENSTEIN_UNITS)
+    good &= len(set(EISENSTEIN_UNITS)) == 6
+    sizes: dict[int, int] = {}
+    for a in range(-18, 19):                       # the twelve maps never disagree
+        for b in range(-18, 19):
+            if (a, b) == (0, 0):
+                continue
+            orb = eisenstein_orbit(a, b)
+            sizes[len(orb)] = sizes.get(len(orb), 0) + 1
+            good &= len({eisenstein_prime(*q) for q in orb}) == 1
+            good &= all(eisenstein_norm(*q) == eisenstein_norm(a, b) for q in orb)
+    good &= sizes == {12: 1188, 6: 180}            # twelve off the mirror lines, six on them
+    good &= len(eisenstein_orbit(3, 1)) == 12 and len(eisenstein_orbit(2, 0)) == 6
+    mid = sorted(eisenstein_orbit(2, 1))           # the six pieces of the ramified 3
+    for r2, each, unit in ((400, 37, 24), (2000, 148, 42), (10000, 611, 78),
+                           (40000, 2089, 144)):
+        lim = int(sqrt(4 * r2 / 3)) + 2            # a reaches sqrt(4N/3), not sqrt(N)
+        per = [0] * 12
+        on_unit, on_mid = 0, 0
+        for a in range(-lim, lim + 1):
+            for b in range(-lim, lim + 1):
+                if (a, b) == (0, 0) or eisenstein_norm(a, b) > r2:
+                    continue
+                if not eisenstein_prime(a, b):
+                    continue
+                s = eisenstein_sector(a, b)
+                if s is not None:
+                    per[s] += 1
+                    continue
+                z = eisenstein_point(a, b)         # on a mirror line: which family?
+                t = round((atan2(z.imag, z.real) % (2 * pi)) / (pi / 6)) % 12
+                if t % 2 == 0:
+                    on_unit += 1                   # 0, 60, 120 degrees, through the units
+                else:
+                    on_mid += 1                    # 30, 90, 150 degrees, through the midpoints
+        good &= per == [each] * 12
+        good &= on_unit == unit and on_mid == 6    # the mid-lines never hold more than the six
+        inert = sum(1 for q in primes_upto(isqrt(r2)) if q % 3 == 2)
+        good &= on_unit == 6 * inert               # a unit times an inert prime, six ways
+    good &= len(mid) == 6 and all(eisenstein_norm(*q) == 3 for q in mid)
+    good &= eisenstein_prime(2, 1) and eisenstein_norm(2, 1) == 3      # 3 ramifies
+    for q in [p for p in primes if 5 <= p <= 500]:
+        splits = any(eisenstein_norm(a, b) == q
+                     for a in range(-30, 31) for b in range(-30, 31))
+        good &= splits == (q % 3 == 1)             # Section 13's d = 3, read as primes
+        good &= eisenstein_prime(q, 0) == (q % 3 == 2)
+    good &= [eisenstein_sector(3, 1), eisenstein_sector(1, 3)] == [0, 3]
+    good &= eisenstein_sector(1, 0) is None and eisenstein_sector(2, 1) is None
+    check("Section 16: the hexagonal plane folds into twelve equal sectors", good)
 
     # Proposition 6
     good = True
