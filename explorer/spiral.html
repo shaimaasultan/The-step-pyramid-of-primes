@@ -118,7 +118,7 @@ code{font-size:.92em}
 <section class="band sec"><div class="in main">
 <div>
 <h2>The Gaussian integers</h2>
-<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern. Counted on the grid, every prime is a whole number and a half from each mirror line: odd to both diagonals, and even to one axis and odd to the other. Each point is also e^(½ ln N + iθ): the norm N picks its circle and the angle θ its place on it, and multiplying points adds these exponents (Section 10). The partial mirror lines at multiples of 5 keep which norms are multiples of 5, though not which points are prime. For a prime norm p ≡ 1 (mod 4) it also shows Wilson's factorial ((p − 1)/2)! mod p, a square root of −1, and where Euclid's algorithm takes it on the circle (Section 11). Each prime p = a² + b² gives two rectangles: ±a ± bi with odd + i·even corners, and its quarter turn ±b ± ai with even + i·odd corners. Show one parity class at a time: the odd + i·even primes, turned by 90°, are the even + i·odd ones, and with ±1 ± i the two draw the whole plane.</p>
+<p>Over the complex numbers n² + 1 = (n + i)(n − i), so n² + 1 is prime exactly when n + i is a Gaussian prime, and every diagonal is a norm x² + k in the same way. Here each point x + yi is lit when it is a Gaussian prime. Apart from ±1 ± i, every Gaussian prime is even + i·odd or odd + i·even (Proposition 20), the Gaussian form of 6k ± 1. The primes are mirrored in the axes and in the diagonals too: the flip y + xi of a prime is prime, and swaps even + i·odd with odd + i·even (Corollary 19), so the eight triangles cut by these lines hold the same pattern. Counted on the grid, every prime is a whole number and a half from each mirror line: odd to both diagonals, and even to one axis and odd to the other. Each point is also e^(½ ln N + iθ): the norm N picks its circle and the angle θ its place on it, and multiplying points adds these exponents (Section 10). The partial mirror lines at multiples of 5 keep which norms are multiples of 5, though not which points are prime. For a prime norm p ≡ 1 (mod 4) it also shows Wilson's factorial ((p − 1)/2)! mod p, a square root of −1, and where Euclid's algorithm takes it on the circle (Section 11). Each prime p = a² + b² gives two rectangles: ±a ± bi with odd + i·even corners, and its quarter turn ±b ± ai with even + i·odd corners. Type a number into the box to be shown where it sits: a prime p ≡ 1 (mod 4) at the corners of its one rectangle, a prime p ≡ 3 (mod 4) whole on the axes, and a composite with more rectangles than one, or with a common factor in its corners, which gives a factor of it (Section 13). Show one parity class at a time: the odd + i·even primes, turned by 90°, are the even + i·odd ones, and with ±1 ± i the two draw the whole plane.</p>
 <canvas id="gv" role="img" aria-label="Gaussian integer plane with Gaussian primes lit"></canvas>
 <div class="key">
 <span style="--c:var(--pr)">Gaussian prime</span>
@@ -140,6 +140,13 @@ code{font-size:.92em}
 <label class="chk" for="gpart"><input type="checkbox" id="gpart"> Draw the partial mirror lines at multiples of 5</label>
 <label for="gonly">Gaussian primes shown</label>
 <select id="gonly"><option value="all">All of them</option><option value="oe">Odd + i·even only</option><option value="eo">Even + i·odd only (the quarter turn)</option></select>
+</div>
+<div class="box">
+<h3>Find a number</h3>
+<label for="gfind">Type a number to see where it sits</label>
+<div style="display:flex;gap:8px"><input id="gfind" type="text" inputmode="numeric" placeholder="29" style="flex:1;min-width:0"><button id="gfindb">Find</button></div>
+<div class="chips" id="gfex" style="margin-top:8px"></div>
+<div class="note" id="gfmsg">A prime p ≡ 1 (mod 4) splits into eight Gaussian primes on the circle √p; one p ≡ 3 (mod 4) stays whole on the axes; a composite shows more than one rectangle, or corners with a common factor (Section 13).</div>
 </div>
 <div class="box" id="gdet" aria-live="polite"></div>
 </aside>
@@ -272,6 +279,41 @@ const gv=$('gv');
 function gprime(x,y){if(x==0||y==0){const m=Math.abs(x||y);return isPrime(m)&&m%4==3}return isPrime(x*x+y*y)}
 function gz(x,y){const re=(x<0?'−':'')+Math.abs(x);if(y==0)return re;const im=`${Math.abs(y)==1?'':Math.abs(y)}i`;if(x==0)return (y<0?'−':'')+im;return `${re}${y<0?' − ':' + '}${im}`}
 function orbit(x,y){const o=new Map();for(const [a,b] of [[x,y],[y,x]])for(const u of [1,-1])for(const v of [1,-1])o.set((u*a)+','+(v*b),[u*a,v*b]);return [...o.values()]}
+function gcd2(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+function circleRects(n){             // every a >= b >= 0 with a^2 + b^2 = n: one per rectangle   (Section 13)
+  const out=[];for(let b=0;2*b*b<=n;b++){const a=Math.round(Math.sqrt(n-b*b));if(a>=b&&a*a+b*b==n)out.push([a,b])}return out}
+function eulerFactor(n,r){           // two rectangles give a factor: gcd(n, ac +- bd) and gcd(n, ad +- bc)
+  for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const [a,b]=r[i],[c,d]=r[j];
+    for(const t of [a*c+b*d,a*c-b*d,a*d+b*c,a*d-b*c]){const g=gcd2(n,t);if(g>1&&g<n)return g}}
+  for(const [a,b] of r){const g=gcd2(a,b);if(g>1)return g}
+  return 0}
+function gfind(){
+  const raw=$('gfind').value.trim().replace(/[\s,_]/g,'');
+  const say=h=>{$('gfmsg').innerHTML=h};
+  if(!/^\d+$/.test(raw))return say('Type a whole number of 2 or more.');
+  const n=Number(raw);
+  if(n<2)return say('Type a whole number of 2 or more.');
+  if(n>4e9)return say('Walking the circle of a number this big would take too long here; try one under 4,000,000,000.');
+  const r=circleRects(n),pr=isPrime(n),P=v=>`<span class="pr">${v}</span>`;
+  let pt,msg;
+  if(n==2){pt=[1,1];
+    msg=`2 ramifies: 2 = −i(1 + i)², and its Gaussian primes are ±1 ± i, the only ones with both parts odd.`}
+  else if(pr&&n%4==1){const [a,b]=r.find(([a,b])=>b>0);pt=[a,b];
+    msg=`${fmt(n)} is ${P('prime')} and ≡ 1 (mod 4), so it splits: ${fmt(n)} = ${a}² + ${b}². One rectangle ±${a} ± ${b}i, with odd + i·even corners, and its quarter turn ±${b} ± ${a}i — eight Gaussian primes on the circle √${fmt(n)}, and no other point on it.`}
+  else if(pr){pt=[n,0];
+    msg=`${fmt(n)} is ${P('prime')} and ≡ 3 (mod 4), so the circle √${fmt(n)} carries no lattice point at all. It stays prime in the plane and sits whole on the axes, at ±${fmt(n)} and ±${fmt(n)}i.`}
+  else{const g=eulerFactor(n,r),why=r.length>1?`${r.length} rectangles, one for each way of writing it as a sum of two squares`
+      :r.length==1&&gcd2(r[0][0],r[0][1])>1?`one rectangle, but its corners ${r[0][0]} and ${r[0][1]} share a factor`
+      :r.length==1?`one rectangle and points on an axis or a diagonal besides`
+      :`no point at all, since a prime ≡ 3 (mod 4) divides it to an odd power`;
+    pt=r.length?[r[0][0],r[0][1]]:[n,0];
+    const shown=r.length?` The circle carries ${r.map(([a,b])=>`${a}² + ${b}²`).join(', ')}.`:'';
+    msg=`${fmt(n)} is composite: the circle √${fmt(n)} shows ${why}.${shown}${g?` That gives the factor ${P(fmt(g))}, and ${fmt(n)} = ${fmt(g)} · ${fmt(n/g)}.`:''}`}
+  const [px,py]=pt,reach=Math.max(Math.abs(px),Math.abs(py));
+  if(reach<=80){gst.R=Math.max(8,Math.min(80,reach+2));$('grad').value=gst.R;$('gradV').textContent=gst.R;
+    gst.sel=pt;gdraw();msg+=` Showing ${gz(px,py)}.`}
+  else msg+=` Its point ${gz(px,py)} lies outside this grid, which reaches 80.`;
+  say(msg)}
 function gdraw(){
   const R=gst.R,cells=2*R+1,{g,w,s}=sizeCanvas(gv,cells);
   g.fillStyle=C['--bg'];g.fillRect(0,0,w,w);const pad=s>8?1:0;
@@ -330,6 +372,9 @@ function gdetails(){
   <p class="note">Click a point. A candidate need not be prime: 3 + 4i has opposite parity and norm 25.</p>`}
 $('grad').oninput=e=>{gst.R=+e.target.value;$('gradV').textContent=gst.R;gdraw()};$('gradV').textContent=gst.R;
 $('gpar').onchange=e=>{gst.par=e.target.checked;gdraw()};$('gonly').onchange=e=>{gst.only=e.target.value;gdraw()};$('gorb').onchange=e=>{gst.orb=e.target.checked;gdraw()};$('gpart').onchange=e=>{gst.part=e.target.checked;gdraw()};$('gline').onchange=e=>{gst.line=e.target.checked;gdraw()};
+$('gfindb').onclick=gfind;$('gfind').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();gfind()}};
+$('gfex').innerHTML=[29,103,2,65,45,1105].map(n=>`<button class="alt" data-n="${n}">${n}</button>`).join('');
+document.querySelectorAll('#gfex button').forEach(b=>b.onclick=()=>{$('gfind').value=b.dataset.n;gfind()});
 gv.onclick=e=>{const rc=gv.getBoundingClientRect(),cells=2*gst.R+1,s=rc.width/cells;
   gst.sel=[Math.floor((e.clientX-rc.left)/s)-gst.R,gst.R-Math.floor((e.clientY-rc.top)/s)];gdraw()};
 
