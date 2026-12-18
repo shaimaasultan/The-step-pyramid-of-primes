@@ -127,6 +127,7 @@ code{font-size:.92em}
 <span style="--c:var(--ev)">Opposite parity, not prime</span>
 <span style="--c:var(--tw)">Rectangle of odd + i·even corners</span>
 <span style="--c:var(--base)">Its quarter turn, even + i·odd corners</span>
+<span style="--c:var(--fp)">Ringed: every point of the number you looked up</span>
 </div>
 </div>
 <aside>
@@ -274,7 +275,7 @@ $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="alt" data-i="${i}">${p
 document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{const p=PRESETS[+b.dataset.i];go(p[1],p[2],p[3],p[4])});
 
 /* ---------- Gaussian plane (pyramid.py: gaussian_candidate) ---------- */
-const gst={R:30,par:true,line:true,orb:true,part:false,only:'all',sel:[2,1]};
+const gst={R:30,par:true,line:true,orb:true,part:false,only:'all',sel:[2,1],found:null};
 const gv=$('gv');
 function gprime(x,y){if(x==0||y==0){const m=Math.abs(x||y);return isPrime(m)&&m%4==3}return isPrime(x*x+y*y)}
 function gz(x,y){const re=(x<0?'−':'')+Math.abs(x);if(y==0)return re;const im=`${Math.abs(y)==1?'':Math.abs(y)}i`;if(x==0)return (y<0?'−':'')+im;return `${re}${y<0?' − ':' + '}${im}`}
@@ -309,10 +310,12 @@ function gfind(){
     pt=r.length?[r[0][0],r[0][1]]:[n,0];
     const shown=r.length?` The circle carries ${r.map(([a,b])=>`${a}² + ${b}²`).join(', ')}.`:'';
     msg=`${fmt(n)} is composite: the circle √${fmt(n)} shows ${why}.${shown}${g?` That gives the factor ${P(fmt(g))}, and ${fmt(n)} = ${fmt(g)} · ${fmt(n/g)}.`:''}`}
+  const all=[];for(const [a,b] of (r.length?r:[[pt[0],pt[1]]]))for(const q of orbit(a,b))all.push(q);
   const [px,py]=pt,reach=Math.max(Math.abs(px),Math.abs(py));
   if(reach<=80){gst.R=Math.max(8,Math.min(80,reach+2));$('grad').value=gst.R;$('gradV').textContent=gst.R;
-    gst.sel=pt;gdraw();msg+=` Showing ${gz(px,py)}.`}
-  else msg+=` Its point ${gz(px,py)} lies outside this grid, which reaches 80.`;
+    gst.found={n:n,pts:all};gst.sel=pt;gdraw();
+    msg+=` Ringed on the grid: ${all.length==1?gz(px,py):`its ${all.length} points, ${gz(px,py)} among them`}.`}
+  else{gst.found=null;gdraw();msg+=` Its point ${gz(px,py)} lies outside this grid, which reaches 80.`}
   say(msg)}
 function gdraw(){
   const R=gst.R,cells=2*R+1,{g,w,s}=sizeCanvas(gv,cells);
@@ -338,6 +341,13 @@ function gdraw(){
       const [a,b]=oeFirst?[sx,sy]:[sy,sx];
       if(gst.only!='eo')rect(a,b,C['--tw']);if(gst.only!='oe')rect(b,a,C['--base']);
       g.strokeStyle=C['--ink'];g.lineWidth=1.5;g.beginPath();g.arc(X(0),Y(0),Math.hypot(sx,sy)*s,0,2*Math.PI);g.setLineDash([3,5]);g.stroke();g.setLineDash([])}}
+  if(gst.found){                                                 // ring every point of the number typed into the find box
+    const rad=Math.max(3,s*0.62),lw=Math.max(2,s/4.5);
+    for(const [a,b] of gst.found.pts){if(Math.abs(a)>R||Math.abs(b)>R)continue;
+      const cx=(a+R)*s+s/2,cy=(R-b)*s+s/2;
+      g.beginPath();g.arc(cx,cy,rad,0,2*Math.PI);
+      g.strokeStyle=C['--bg'];g.lineWidth=lw+2.5;g.stroke();
+      g.strokeStyle=C['--fp'];g.lineWidth=lw;g.stroke()}}
   if(Math.abs(sx)<=R&&Math.abs(sy)<=R){g.strokeStyle=C['--ink'];g.lineWidth=3;g.strokeRect((sx+R)*s+1.5,(R-sy)*s+1.5,s-3,s-3)}
   gdetails()}
 function gdetails(){
@@ -376,6 +386,7 @@ $('gfindb').onclick=gfind;$('gfind').onkeydown=e=>{if(e.key=='Enter'){e.preventD
 $('gfex').innerHTML=[29,103,2,65,45,1105].map(n=>`<button class="alt" data-n="${n}">${n}</button>`).join('');
 document.querySelectorAll('#gfex button').forEach(b=>b.onclick=()=>{$('gfind').value=b.dataset.n;gfind()});
 gv.onclick=e=>{const rc=gv.getBoundingClientRect(),cells=2*gst.R+1,s=rc.width/cells;
+  gst.found=null;                                                // a click of your own clears the find rings
   gst.sel=[Math.floor((e.clientX-rc.left)/s)-gst.R,gst.R-Math.floor((e.clientY-rc.top)/s)];gdraw()};
 
 /* ---------- strike-forward sieve (pyramid.py: strike_sieve) ---------- */
