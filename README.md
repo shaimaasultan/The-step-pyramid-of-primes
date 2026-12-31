@@ -12,9 +12,10 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
+| [`explorer/fold.html`](explorer/fold.html) | One sector of the hexagonal plane, folded across its edge twelve times (Sections 16 and 18) |
 | [`pyramid.py`](pyramid.py) | Reference implementation of every result, with a self-test |
 
-The explorers need no build step and no network. Open `explorer/index.html` or `explorer/spiral.html` in any browser.
+The explorers need no build step and no network. Open `explorer/index.html`, `explorer/spiral.html` or `explorer/fold.html` in any browser.
 
 ## The code
 
@@ -146,6 +147,12 @@ A single HTML file with no dependencies. It draws any range of levels, and lets 
   of vertex gaps charted beside it, and ask for the largest and smallest vertex gap
   across any range of levels, beside the bounds Corollaries 15 and 16 actually prove,
 - and switch to the mod-30 ring of 8 spokes.
+
+`explorer/fold.html` animates Proposition 32: it takes the 30-degree sector of the
+hexagonal plane and folds it across its own leading edge, twelve times. Each fold is a
+mirror, two folds make a 60-degree rotation, and the twelfth brings the sector home the
+right way up. At every landing the page counts how many of the folded primes sit on
+primes that were already there; the answer is always all of them.
 
 `explorer/spiral.html` does the same for Ulam's spiral (Section 9). It lets you
 
