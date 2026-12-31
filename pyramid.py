@@ -51,6 +51,8 @@ __all__ = [
     "form_disc", "eisenstein_reps", "loeschian", "ellipse_points", "ellipse_law",
     # Section 18 - one sector, and the sign of the twelve maps
     "eisenstein_sign_split", "fundamental_place", "sector_census",
+    # Section 19 - the sign character and the race mod 3
+    "prime_race", "race_bias", "race_normal",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -1167,6 +1169,61 @@ def sector_census(limit: int) -> tuple[int, int, int, int]:
             elif place == "mid line":
                 mid += 1
     return inside, unit, mid, total
+
+
+# ---------------------------------------------------------------- Section 19
+
+
+def prime_race(x: int) -> tuple[int, int]:
+    """The rational primes up to x, split by class mod 3.
+
+    Returns (how many are 1 mod 3, how many are 2 mod 3).  The first are the
+    primes that split in the hexagonal plane and carry a full twelve-point
+    orbit; the second are the inert ones, whose orbit collapses to six.  The
+    ramified 3 belongs to neither and is left out.  (Section 19)
+
+    >>> prime_race(100)
+    (11, 13)
+    >>> a, b = prime_race(100000); (a, b, b - a)
+    (4784, 4807, 23)
+    """
+    return (sum(1 for q in primes_upto(x) if q % 3 == 1),
+            sum(1 for q in primes_upto(x) if q % 3 == 2))
+
+
+def race_bias(x: int) -> int:
+    """The mean value of the race mod 3: the inert primes below sqrt x.
+
+    Every square of a prime other than 3 is 1 mod 3, so the class 1 mod 3
+    carries a systematic deficit of one for each inert prime q with q*q <= x.
+    That count is exactly the number of primes Section 18 places on the
+    unit-line ray of the one sector, and it is the mean value that
+    pi(x;3,2) - pi(x;3,1) oscillates about.  (Section 19)
+
+    >>> race_bias(400), race_bias(40000), race_bias(10**7)
+    (4, 24, 229)
+    >>> race_bias(400) == sector_census(400)[1]
+    True
+    """
+    return sum(1 for q in primes_upto(isqrt(x)) if q % 3 == 2)
+
+
+def race_normal(x: int) -> float:
+    """The race mod 3, scaled so that its mean value is 1.
+
+    (log x / sqrt x) * (pi(x;3,2) - pi(x;3,1)).  The scaling is the size of
+    race_bias(x), so this hovers about 1 and dips below only when the
+    oscillation from the zeros of L(s, chi_-3) runs against the bias.  Its
+    going negative at all is Littlewood\'s theorem, and the first x where it
+    does is far past anything here.  (Section 19)
+
+    >>> round(race_normal(100), 3), round(race_normal(100000), 3)
+    (0.921, 0.837)
+    """
+    if x < 3:
+        return 0.0
+    a, b = prime_race(x)
+    return (log(x) / sqrt(x)) * (b - a)
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -2922,6 +2979,44 @@ def verify(loud: bool = True) -> bool:
                 seats[place] += 1
     good &= seats == {"inside": 1124, "unit line": 18, "mid line": 1}
     check("Section 18: one sector, and the sign that tells split from inert", good)
+
+    # Section 19 - the sign character and the race mod 3
+    good = prime_race(100) == (11, 13)
+    good &= prime_race(100000) == (4784, 4807)
+    good &= [race_bias(n) for n in (400, 2000, 10000, 40000)] == [4, 7, 13, 24]
+    good &= race_bias(10 ** 7) == 229
+    for n in (400, 2000, 10000, 40000):             # the bias is Section 18's unit ray
+        good &= race_bias(n) == sector_census(n)[1]
+    good &= abs(race_normal(100) - 0.9210) < 1e-3
+    good &= abs(race_normal(100000) - 0.8374) < 1e-3
+    lim = 200000                                    # sweep the race, looking for a sign change
+    poss = set(primes_upto(lim))
+    d = 0
+    low = (10 ** 9, 0)
+    neg = 0
+    acc = wsum = 0.0
+    for n in range(2, lim + 1):
+        if n in poss and n != 3:
+            d += 1 if n % 3 == 2 else -1
+        if n < 5:
+            continue
+        if d < low[0]:
+            low = (d, n)
+        if d <= 0:
+            neg += 1
+        acc += (log(n) / sqrt(n)) * d / n
+        wsum += 1 / n
+    good &= neg == 0 and low == (1, 7)              # never level, let alone behind
+    good &= abs(acc / wsum - 1.1911) < 1e-3         # the mean of the scaled race, near 1
+    good &= d == 7 and race_bias(lim) == 44         # at the top it is well below its mean
+    for n in (10000, 200000, 10 ** 7):              # the bias is of the size sqrt x / log x
+        good &= 1.0 < race_bias(n) / (sqrt(n) / log(n)) < 1.4
+    for q in primes_upto(20000):                    # the top vertices ARE the inert primes
+        if q > 3:
+            good &= (q % 6 == 5) == (q % 3 == 2)
+    tops = sum(1 for q in primes_upto(200000) if q % 6 == 5)
+    good &= tops == 8994 and prime_race(200000)[1] == tops + 1   # the odd one out is 2
+    check("Section 19: the sign character is the race mod 3, and its bias", good)
 
     # Proposition 6
     good = True
