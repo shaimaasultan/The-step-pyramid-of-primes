@@ -47,6 +47,8 @@ __all__ = [
     # Section 16 - the twelve sectors of the hexagonal plane
     "EISENSTEIN_UNITS", "eisenstein_norm", "eisenstein_prime", "eisenstein_point",
     "eisenstein_orbit", "eisenstein_sector",
+    # Section 17 - counting the form x^2 + xy + y^2
+    "form_disc", "eisenstein_reps", "loeschian", "ellipse_points", "ellipse_law",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -973,6 +975,114 @@ def eisenstein_sector(a: int, b: int) -> int | None:
     z = eisenstein_point(a, b)
     t = (atan2(z.imag, z.real) % (2 * pi)) / (pi / 6)
     return None if abs(t - round(t)) < 1e-9 else int(t) % 12
+
+
+# ---------------------------------------------------------------- Section 17
+# The form x^2 + b x y + y^2 has matrix [[1, b/2], [b/2, 1]], determinant
+# 1 - b^2/4 and discriminant D = b^2 - 4.  For b = 0 it is the Gaussian
+# x^2 + y^2 and for b = 1 the hexagonal x^2 + xy + y^2, whose completed square
+# (x + y/2)^2 + (3/4) y^2 shows the determinant 3/4 directly.  When D < 0 the
+# level set is an ellipse of area 2 pi N / sqrt|D|, which is the counting law.
+
+def form_disc(b: int) -> int:
+    """The discriminant of x^2 + b x y + y^2, which is b^2 - 4.  (Section 17)
+
+    Negative for b = -1, 0, 1, the three values that give an ellipse: the
+    hexagonal plane twice and the Gaussian plane once.
+
+    >>> form_disc(0), form_disc(1), form_disc(-1), form_disc(2)
+    (-4, -3, -3, 0)
+    """
+    return b * b - 4
+
+
+def ellipse_law(limit: float, b: int = 1) -> float:
+    """How many points the law expects inside x^2 + b x y + y^2 <= limit.
+
+    The area of the ellipse, 2 pi N / sqrt|D|, equal to pi N / sqrt(det).
+    For b = 1 that is 2 pi N / sqrt 3, and for b = 0 the familiar pi N.
+    (Section 17)
+
+    >>> round(ellipse_law(1000, 1), 1), round(ellipse_law(1000, 0), 1)
+    (3627.6, 3141.6)
+    """
+    d = form_disc(b)
+    if d >= 0:
+        raise ValueError(f"x^2 + {b}xy + y^2 has discriminant {d} >= 0: no ellipse")
+    return 2 * pi * limit / sqrt(-d)
+
+
+def ellipse_points(limit: int, b: int = 1) -> int:
+    """The points, counted exactly, with 0 < x^2 + b x y + y^2 <= limit.
+
+    >>> ellipse_points(100), ellipse_points(100, 0)
+    (366, 316)
+    """
+    d = form_disc(b)
+    if d >= 0:
+        raise ValueError(f"x^2 + {b}xy + y^2 has discriminant {d} >= 0: no ellipse")
+    reach = isqrt(4 * limit // -d) + 2
+    total = 0
+    for x in range(-reach, reach + 1):
+        for y in range(-reach, reach + 1):
+            n = x * x + b * x * y + y * y
+            if 0 < n <= limit:
+                total += 1
+    return total
+
+
+def eisenstein_reps(n: int) -> int:
+    """How many pairs (x, y) have x^2 + xy + y^2 = n.
+
+    Six times the divisors of n that are 1 mod 3, less those that are 2 mod 3:
+    the six is the unit count, as four is in the Gaussian two-square count.
+    (Section 17)
+
+    >>> [eisenstein_reps(n) for n in (1, 3, 7, 13, 49, 91)]
+    [6, 6, 12, 12, 18, 24]
+    >>> eisenstein_reps(2), eisenstein_reps(5)
+    (0, 0)
+    """
+    if n < 1:
+        return 0
+    good = bad = 0
+    i = 1
+    while i * i <= n:
+        if n % i == 0:
+            for d in {i, n // i}:
+                if d % 3 == 1:
+                    good += 1
+                elif d % 3 == 2:
+                    bad += 1
+        i += 1
+    return 6 * (good - bad)
+
+
+def loeschian(n: int) -> bool:
+    """Is n of the form x^2 + xy + y^2?
+
+    It is exactly when every prime q = 2 (mod 3) divides n to an even power,
+    since those primes stay whole in the hexagonal plane.  (Section 17)
+
+    >>> [n for n in range(1, 30) if loeschian(n)]
+    [1, 3, 4, 7, 9, 12, 13, 16, 19, 21, 25, 27, 28]
+    >>> loeschian(2), loeschian(4), loeschian(10), loeschian(100)
+    (False, True, False, True)
+    """
+    if n < 1:
+        return False
+    m = n
+    q = 2
+    while q * q <= m:
+        if m % q == 0:
+            e = 0
+            while m % q == 0:
+                m //= q
+                e += 1
+            if q % 3 == 2 and e % 2:
+                return False
+        q += 1
+    return not (m > 1 and m % 3 == 2)
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -2655,6 +2765,42 @@ def verify(loud: bool = True) -> bool:
     good &= [eisenstein_sector(3, 1), eisenstein_sector(1, 3)] == [0, 3]
     good &= eisenstein_sector(1, 0) is None and eisenstein_sector(2, 1) is None
     check("Section 16: the hexagonal plane folds into twelve equal sectors", good)
+
+    # Section 17 - counting the form x^2 + xy + y^2
+    good = [form_disc(b) for b in (-1, 0, 1, 2, 3)] == [-3, -4, -3, 0, 5]
+    good &= abs(ellipse_law(1000, 1) - 2000 * pi / sqrt(3)) < 1e-9
+    good &= abs(ellipse_law(1000, 0) - 1000 * pi) < 1e-9
+    for b in (0, 1, -1):                           # the law, against an exact count
+        for lim, tol in ((1000, 0.006), (20000, 0.002), (200000, 0.0005)):
+            good &= abs(ellipse_points(lim, b) / ellipse_law(lim, b) - 1) < tol
+    good &= ellipse_points(100, 1) == 366 and ellipse_points(100, 0) == 316
+    good &= ellipse_points(400, 1) == ellipse_points(400, -1)   # b and -b, one plane
+    reps: dict[int, int] = {}
+    reach = isqrt(4 * 4000 // 3) + 2
+    for x in range(-reach, reach + 1):             # r(n) against a brute-force count
+        for y in range(-reach, reach + 1):
+            n = x * x + x * y + y * y
+            if 1 <= n <= 4000:
+                reps[n] = reps.get(n, 0) + 1
+    good &= all(eisenstein_reps(n) == reps.get(n, 0) for n in range(1, 4001))
+    good &= all(loeschian(n) == (reps.get(n, 0) > 0) for n in range(1, 4001))
+    good &= [eisenstein_reps(n) for n in (1, 3, 7, 13, 49, 91)] == [6, 6, 12, 12, 18, 24]
+    mean = sum(eisenstein_reps(n) for n in range(1, 60001)) / 60000
+    good &= abs(mean - 2 * pi / sqrt(3)) < 0.002   # the mean of r(n) is the density
+    good &= abs(6 * (2 * pi / (6 * sqrt(3))) - 2 * pi / sqrt(3)) < 1e-12   # w * L(1, chi)
+    for q in [p for p in primes if p <= 500]:      # primes: 3, or 1 mod 3
+        good &= loeschian(q) == (q == 3 or q % 3 == 1)
+        good &= eisenstein_reps(q) == (6 if q == 3 else 12 if q % 3 == 1 else 0)
+        good &= loeschian(q * q)                   # every square is a norm
+    for x in range(-30, 31):                       # the form is the Section 16 norm
+        for y in range(-30, 31):
+            f = x * x + x * y + y * y
+            good &= eisenstein_norm(x, -y) == f
+            good &= abs((x + y / 2) ** 2 + 0.75 * y * y - f) < 1e-9
+            good &= abs(abs(complex(x, 0) - y * complex(-0.5, sqrt(3) / 2)) ** 2 - f) < 1e-7
+    w = complex(-0.5, sqrt(3) / 2)                 # the roots are the cube roots of 1
+    good &= abs(w ** 3 - 1) < 1e-12 and abs(w * w + w + 1) < 1e-12
+    check("Section 17: counting x^2 + xy + y^2, and the law 2 pi N / sqrt 3", good)
 
     # Proposition 6
     good = True
