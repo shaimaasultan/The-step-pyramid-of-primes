@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<!--
+  The hexagonal plane, folded
+  Copyright (c) 2026 Shaimaa Soltan — MIT License, see LICENSE-CODE.
+
+  Companion to Sections 16 and 18 of "The step pyramid of primes" by
+  Shaimaa Soltan: one 30-degree sector, folded across its own edge twelve
+  times, covers the plane and comes home. Please cite the author if you
+  use this. https://github.com/shaimaasultan/The-step-pyramid-of-primes
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The hexagonal plane, folded</title>
+<meta name="claude:search" content="One 30-degree sector of the hexagonal plane of Eisenstein integers, folded across its own edge twelve times. Each fold is a mirror reflection; two folds make a 60-degree rotation; twelve folds return the sector to where it started. At every landing the folded primes sit exactly on the primes already there, which is checked and counted on screen. Shows that the twelve sectors are one sector and eleven copies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15120d);--ink:light-dark(#20160c,#f1e6d0);--mut:light-dark(#6d6253,#a89a83);
+--band:light-dark(#e2b45c,#2a2010);--bandink:light-dark(#20160c,#f1d9a4);
+--line:light-dark(#d9cdb8,#3a3226);--panel:light-dark(#faf5ea,#1d1912);
+--pr:light-dark(#1f45c9,#86a2ff);--fp:light-dark(#d81b60,#ff6f9f);
+--tw:light-dark(#d2601a,#ff9a5c);--co:light-dark(#0e7f62,#45c9a5);--base:light-dark(#b07a12,#d9a640);--ev:light-dark(#ece4d4,#2b251c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:var(--bandink)}
+header a{color:inherit}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px)}
+header p{max-width:70ch;margin:0;font-size:17px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+canvas{width:100%;display:block;touch-action:manipulation;border-radius:10px}
+aside{display:grid;gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.box h3{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+label:first-of-type{margin-top:0}
+input[type=range]{width:100%;min-height:28px;padding:0}
+button{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:var(--ev)}
+button.go{background:var(--pr);border-color:var(--pr);color:#fff;font-weight:600}
+button.go:hover{filter:brightness(1.08)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1 1 auto}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--mut)}
+dd{margin:0;font-weight:600}
+.ok{color:var(--co)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:10px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c);border:1px solid var(--line)}
+p.note{max-width:72ch;color:var(--mut);font-size:15px}
+a{color:var(--pr)}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="in">
+  <h1>The hexagonal plane, folded</h1>
+  <p>One 30&deg; sector holds every prime the plane has. Fold it across its own leading
+  edge and it lands on the next sector &mdash; exactly on the primes already sitting there.
+  Twelve folds carry it round the plane and set it back where it began. Companion to
+  Sections&nbsp;16 and&nbsp;18 of <a href="https://github.com/shaimaasultan/The-step-pyramid-of-primes">The
+  step pyramid of primes</a>.</p>
+</div></header>
+
+<div class="band"><div class="in main">
+  <div>
+    <canvas id="cv" aria-label="One sector of the hexagonal plane folding across its edge"></canvas>
+    <div class="key">
+      <span style="--c:var(--ev)">the plane's primes</span>
+      <span style="--c:var(--co)">the sector's own primes</span>
+      <span style="--c:var(--fp)">the folding copy</span>
+      <span style="--c:var(--tw)">the edge it folds across</span>
+    </div>
+    <p class="note" id="story"></p>
+  </div>
+
+  <aside>
+    <div class="box">
+      <h3>Fold</h3>
+      <div class="row">
+        <button class="go" id="play">Play</button>
+        <button id="step">One fold</button>
+        <button id="reset">Reset</button>
+      </div>
+      <label for="speed">Speed <span id="speedLab"></span></label>
+      <input type="range" id="speed" min="1" max="10" value="5">
+      <label for="rad">Norm up to <span id="radLab"></span></label>
+      <input type="range" id="rad" min="100" max="2000" step="50" value="400">
+    </div>
+
+    <div class="box">
+      <h3>Where it is</h3>
+      <dl>
+        <dt>Fold</dt><dd id="dFold"></dd>
+        <dt>Just folded across</dt><dd id="dAxis"></dd>
+        <dt>The map so far</dt><dd id="dMap"></dd>
+        <dt>Sector covered</dt><dd id="dSec"></dd>
+        <dt>Primes carried</dt><dd id="dN"></dd>
+        <dt>Landed on a prime</dt><dd id="dHit"></dd>
+      </dl>
+    </div>
+
+    <div class="box">
+      <h3>Why it closes</h3>
+      <p style="margin:0;font-size:14px;color:var(--mut)">Each fold is a mirror, so it reverses
+      orientation. Two folds across lines 30&deg; apart make a rotation by 60&deg;. Six such pairs
+      are a full turn, which is why the twelfth fold brings the sector home the right way up &mdash;
+      and why six of the twelve maps are rotations and six are reflections.</p>
+    </div>
+  </aside>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const RT3=Math.sqrt(3), cv=$('cv');
+const HUNITS=[[1,0],[1,1],[0,1],[-1,0],[-1,-1],[0,-1]];
+
+function isPrime(n){if(n<2)return false;if(n%2==0)return n==2;if(n%3==0)return n==3;
+  for(let i=5;i*i<=n;i+=6){if(n%i==0||n%(i+2)==0)return false}return true}
+function hnorm(a,b){return a*a-a*b+b*b}
+function hprime(a,b){const n=hnorm(a,b);if(n<2)return false;if(isPrime(n))return true;
+  const r=Math.round(Math.sqrt(n));return r*r==n&&isPrime(r)&&((r%3)+3)%3==2}
+function hxy(a,b){return [a-b/2,b*RT3/2]}
+function hmul(p,u){const [a,b]=p,[c,d]=u;return [a*c-b*d,a*d+b*c-b*d]}
+function hconj(p){return [p[0]-p[1],-p[1]]}
+// fold k reflects across the mirror line at 30k degrees: z -> u * conj(z), arg u = 60k
+function reflect(k,p){return hmul(hconj(p),HUNITS[((k%6)+6)%6])}
+
+// the closed sector from 0 to 30 degrees, in exact integers
+function place(a,b){
+  if(b==0&&a>0) return 'unit line';
+  if(b>0&&a==2*b) return 'mid line';
+  if(b>0&&a>2*b) return 'inside';
+  return null;
+}
+
+const st={N:400,fold:0,t:0,playing:false,speed:5,plane:[],set:new Set(),
+          seed:[],cur:[],flash:0,hit:0,tot:0};
+
+function build(){
+  const R=Math.floor(Math.sqrt(4*st.N/3))+2;
+  st.plane=[];st.set=new Set();st.seed=[];
+  for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){
+    if(a==0&&b==0)continue;
+    if(hnorm(a,b)>st.N)continue;
+    if(!hprime(a,b))continue;
+    st.plane.push([a,b]);st.set.add(a+','+b);
+    if(place(a,b))st.seed.push([a,b]);
+  }
+  st.fold=0;st.t=0;st.cur=st.seed.map(p=>[p[0],p[1]]);st.flash=0;
+  score();
+}
+function score(){
+  st.tot=st.cur.length;
+  st.hit=st.cur.filter(p=>st.set.has(p[0]+','+p[1])).length;
+}
+
+// partial fold across the line at angle A: in that line's frame, scale the
+// perpendicular by cos(pi t). t = 0 is rest, t = 1 is the finished mirror.
+function partial(A,t){
+  const c=Math.cos(A),s=Math.sin(A),f=Math.cos(Math.PI*t);
+  // R(A) * diag(1,f) * R(-A)
+  return [c*c+f*s*s, c*s-f*c*s, c*s-f*c*s, s*s+f*c*c];
+}
+function apply(M,x,y){return [M[0]*x+M[1]*y, M[2]*x+M[3]*y]}
+
+function sizeCanvas(){
+  const d=Math.max(1,window.devicePixelRatio||1), w=cv.clientWidth||600;
+  if(cv.width!=Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(w*d)}
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,w);
+  return {g,w};
+}
+const probe=document.createElement('i');document.body.appendChild(probe);
+function css(v){probe.style.color='var('+v+')';return getComputedStyle(probe).color}
+
+function draw(){
+  const {g,w}=sizeCanvas();
+  const R=Math.sqrt(st.N)*1.12, k=w/(2*R), cx=w/2, cy=w/2;
+  const X=x=>cx+x*k, Y=y=>cy-y*k;
+  const rad=Math.max(2,Math.min(7,k*0.5));
+  const INK=css('--ink'),EV=css('--ev'),CO=css('--co'),FP=css('--fp'),TW=css('--tw'),LINE=css('--line'),MUT=css('--mut');
+
+  // the twelve sectors
+  for(let s=0;s<12;s++){
+    g.beginPath();g.moveTo(cx,cy);
+    g.arc(cx,cy,R*k,-(s+1)*Math.PI/6,-s*Math.PI/6);
+    g.closePath();g.fillStyle=s%2?EV:'transparent';g.globalAlpha=.5;g.fill();g.globalAlpha=1;
+  }
+  // the six mirror lines
+  g.strokeStyle=LINE;g.lineWidth=1;
+  for(let m=0;m<6;m++){const A=m*Math.PI/6;
+    g.beginPath();g.moveTo(X(-R*Math.cos(A)),Y(-R*Math.sin(A)));g.lineTo(X(R*Math.cos(A)),Y(R*Math.sin(A)));g.stroke()}
+
+  // the home sector, shaded
+  g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R*k,-Math.PI/6,0);g.closePath();
+  g.fillStyle=CO;g.globalAlpha=.13;g.fill();g.globalAlpha=1;
+
+  // every prime of the plane, faint
+  g.fillStyle=MUT;g.globalAlpha=.42;
+  for(const [a,b] of st.plane){const [x,y]=hxy(a,b);
+    g.beginPath();g.arc(X(x),Y(y),rad*.62,0,7);g.fill()}
+  g.globalAlpha=1;
+
+  // the sector's own primes, at home
+  g.fillStyle=CO;
+  for(const [a,b] of st.seed){const [x,y]=hxy(a,b);
+    g.beginPath();g.arc(X(x),Y(y),rad*1.05,0,7);g.fill()}
+
+  // the edge this fold turns on
+  const axis=(st.fold+(st.t>0?1:0))*Math.PI/6;
+  if(st.t>0||st.playing){
+    g.strokeStyle=TW;g.lineWidth=2.4;
+    g.beginPath();g.moveTo(X(-R*Math.cos(axis)),Y(-R*Math.sin(axis)));
+    g.lineTo(X(R*Math.cos(axis)),Y(R*Math.sin(axis)));g.stroke();
+  }
+
+  // the folding copy
+  const M=st.t>0?partial(axis,st.t):[1,0,0,1];
+  g.fillStyle=FP;
+  for(const [a,b] of st.cur){
+    const [px,py]=hxy(a,b);const [x,y]=apply(M,px,py);
+    g.beginPath();g.arc(X(x),Y(y),rad*.68,0,7);g.fill();
+  }
+  // on landing, ring every copy that sits on a prime
+  if(st.flash>0&&st.t==0){
+    g.strokeStyle=FP;g.lineWidth=2;g.globalAlpha=Math.min(1,st.flash);
+    for(const [a,b] of st.cur){if(!st.set.has(a+','+b))continue;
+      const [x,y]=hxy(a,b);g.beginPath();g.arc(X(x),Y(y),rad*1.9,0,7);g.stroke()}
+    g.globalAlpha=1;
+  }
+}
+
+const AXNAME=['0°','30°','60°','90°','120°','150°'];
+function readout(){
+  $('dFold').textContent=st.fold+' of 12';
+  $('dAxis').textContent=st.fold==0?'—':'the line at '+AXNAME[st.fold%6];
+  $('dMap').textContent=st.fold==0?'the sector itself'
+    :st.fold==12?'the identity — a full turn (sign +1)'
+    :(st.fold%2?'a reflection (sign −1)':'a rotation by '+(st.fold/2*60)%360+'° (sign +1)');
+  const s=st.fold%12;
+  $('dSec').textContent=(s+1)+' of 12, '+(s*30)+'° to '+(s*30+30)+'°';
+  $('dN').textContent=st.tot;
+  const el=$('dHit');
+  el.textContent=st.hit+' of '+st.tot+(st.hit==st.tot?'  ✓':'');
+  el.className=st.hit==st.tot?'ok':'';
+  if(st.t>0){$('story').textContent='Folding across the line at '+AXNAME[st.fold%6]+
+      ' — the copy turns over onto sector '+((st.fold+1)%12+1)+'.';return}
+  $('story').textContent=st.fold==0
+    ? 'At rest. The shaded wedge holds '+st.tot+' primes — every prime the plane has, once each.'
+    : 'After '+st.fold+' fold'+(st.fold==1?'':'s')+' the copy lies over sector '+(s+1)+
+      ', and all '+st.hit+' of its primes sit exactly on primes that were already there.'+
+      (st.fold==12?' Twelve folds, and it is home the right way up.':'');
+}
+
+let last=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(st.playing&&st.fold<12){
+    st.t+=dt*(0.25+st.speed*0.22);
+    if(st.t>=1){
+      st.t=0;st.fold++;st.cur=st.cur.map(p=>reflect(st.fold,p));score();st.flash=1.4;
+      if(st.fold>=12){st.playing=false;$('play').textContent='Play again'}
+      readout();
+    }
+  }
+  if(st.flash>0)st.flash-=dt*1.6;
+  if(st.t>0)readout();
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function oneFold(){
+  if(st.fold>=12){reset();return}
+  st.playing=false;$('play').textContent='Play';
+  st.t=0;st.fold++;st.cur=st.cur.map(p=>reflect(st.fold,p));score();st.flash=1.4;readout();
+}
+function reset(){st.playing=false;$('play').textContent='Play';
+  st.fold=0;st.t=0;st.cur=st.seed.map(p=>[p[0],p[1]]);score();st.flash=0;readout()}
+
+$('play').onclick=()=>{
+  if(st.fold>=12)reset();
+  st.playing=!st.playing;$('play').textContent=st.playing?'Pause':'Play';
+};
+$('step').onclick=oneFold;
+$('reset').onclick=reset;
+$('speed').oninput=e=>{st.speed=+e.target.value;$('speedLab').textContent='×'+(0.25+st.speed*0.22).toFixed(1)};
+$('rad').oninput=e=>{st.N=+e.target.value;$('radLab').textContent=st.N;build();readout()};
+addEventListener('resize',draw);
+
+$('speedLab').textContent='×'+(0.25+5*0.22).toFixed(1);
+$('radLab').textContent=st.N;
+build();readout();requestAnimationFrame(frame);
+
+window.foldTest={st,build,reflect,place,hprime,hnorm,score};
+</script>
+</body>
+</html>
