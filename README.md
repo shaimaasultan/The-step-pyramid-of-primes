@@ -8,7 +8,7 @@ The positive integers are arranged on a step pyramid of nested triangles, three 
 
 | Path | What it is |
 | --- | --- |
-| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 92 pages |
+| [`The step pyramid of primes (revised draft).pdf`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.pdf) | The paper, 95 pages |
 | [`The step pyramid of primes (revised draft).docx`](The%20step%20pyramid%20of%20primes%20%28revised%20draft%29.docx) | The same paper as a Word file |
 | [`explorer/index.html`](explorer/index.html) | The interactive explorer, one self-contained file |
 | [`explorer/spiral.html`](explorer/spiral.html) | The Ulam spiral explorer for Section 9, also self-contained |
@@ -100,9 +100,13 @@ form_disc(1), form_disc(0)                         # (-3, -4): x^2+xy+y^2 and x^
 eisenstein_reps(91)                                # 24 ways, = 6 * (divisors 1 mod 3 less those 2 mod 3)
 loeschian(10), loeschian(100)                      # (False, True): 2 mod 3 primes need an even power
 ellipse_points(10000) / ellipse_law(10000)         # 1.0005: the count is the ellipse's area, 2 pi N / sqrt 3
+eisenstein_sign_split(11, 3)                       # (12, 0): twelve images, six rotations and six reflections
+eisenstein_sign_split(5, 0)                        # (0, 6): on a mirror line the two signs collapse
+fundamental_place(5, 1), fundamental_place(2, 1)   # ('inside', 'mid line'): the one sector, in integers
+sector_census(400)                                 # (37, 4, 1, 474), and 12*37 + 6*5 = 474
 ```
 
-`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, the mirror prime check of Section 12, the partial mirror lines, the circle test of Section 13, the eight classes mod 24 of Section 14, the eighth roots of unity of Section 15 the twelve sectors of Section 16 and the counting laws of Section 17 — forty-six checks in a few seconds.
+`verify` checks Theorem 1 and its converse, Propositions 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and Corollaries 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, the half squares to the mirror lines, the line fits and Propositions 21 and 22 of Section 10, the factorial formula and Wilson's root of Section 11, the mirror prime check of Section 12, the partial mirror lines, the circle test of Section 13, the eight classes mod 24 of Section 14, the eighth roots of unity of Section 15 the twelve sectors of Section 16, the counting laws of Section 17 and the sign of Section 18 — forty-seven checks in a few seconds.
 
 ## The paper in short
 

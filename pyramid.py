@@ -49,6 +49,8 @@ __all__ = [
     "eisenstein_orbit", "eisenstein_sector",
     # Section 17 - counting the form x^2 + xy + y^2
     "form_disc", "eisenstein_reps", "loeschian", "ellipse_points", "ellipse_law",
+    # Section 18 - one sector, and the sign of the twelve maps
+    "eisenstein_sign_split", "fundamental_place", "sector_census",
     "mod30_progressions", "primes_upto",
 ]
 
@@ -1083,6 +1085,88 @@ def loeschian(n: int) -> bool:
                 return False
         q += 1
     return not (m > 1 and m % 3 == 2)
+
+
+# ---------------------------------------------------------------- Section 18
+
+
+def eisenstein_sign_split(a: int, b: int) -> tuple[int, int]:
+    """How the twelve symmetries of the plane split by sign at a + b w.
+
+    Six of the twelve maps are rotations, of determinant +1, and six are
+    reflections, of determinant -1.  Off every mirror line the orbit has
+    twelve points, each reached by a single map, so the pair is (12, 0) and
+    the signs fall six and six.  On a mirror line the orbit has six points
+    and each is reached by one rotation and one reflection, so the sign
+    cannot tell them apart and the pair is (0, 6).  (Section 18)
+
+    >>> eisenstein_sign_split(11, 3)
+    (12, 0)
+    >>> eisenstein_sign_split(2, 0), eisenstein_sign_split(2, 1)
+    ((0, 6), (0, 6))
+    """
+    seen: dict[tuple[int, int], set[int]] = {}
+    for q, sign in (((a, b), 1), ((a - b, -b), -1)):
+        for u in EISENSTEIN_UNITS:
+            seen.setdefault(_eis_mul(q, u), set()).add(sign)
+    return (sum(1 for v in seen.values() if len(v) == 1),
+            sum(1 for v in seen.values() if len(v) == 2))
+
+
+def fundamental_place(a: int, b: int) -> str | None:
+    """Where a + b w sits in the sector from 0 to 30 degrees, if it sits there.
+
+    Drawn in the plane the point has x = a - b/2 and y = b sqrt3 / 2, so the
+    ray at 0 degrees is b = 0 with a > 0, the ray at 30 degrees is a = 2b with
+    b > 0, and the open wedge between them is b > 0 with a > 2b.  No square
+    roots are needed: the three tests are exact in integers.  (Section 18)
+
+    >>> fundamental_place(5, 1), fundamental_place(2, 0), fundamental_place(2, 1)
+    ('inside', 'unit line', 'mid line')
+    >>> fundamental_place(1, 3) is None, fundamental_place(0, 0) is None
+    (True, True)
+    """
+    if b == 0 and a > 0:
+        return "unit line"
+    if b > 0 and a == 2 * b:
+        return "mid line"
+    if b > 0 and a > 2 * b:
+        return "inside"
+    return None
+
+
+def sector_census(limit: int) -> tuple[int, int, int, int]:
+    """Eisenstein primes of norm at most limit, placed in the one sector.
+
+    Returns how many lie strictly inside the sector, how many on its unit-line
+    ray, how many on its mid-line ray, and how many lie in the whole plane.
+    The twelve maps then account for every prime exactly once, the ones on a
+    ray being counted six times rather than twelve:
+
+        12 * inside + 6 * (unit + mid) = total.          (Section 18)
+
+    >>> sector_census(400)
+    (37, 4, 1, 474)
+    >>> i, u, m, t = sector_census(2000); (i, u, m, t), 12 * i + 6 * (u + m) == t
+    ((148, 7, 1, 1824), True)
+    """
+    reach = isqrt(4 * limit // 3) + 2
+    inside = unit = mid = total = 0
+    for a in range(-reach, reach + 1):
+        for b in range(-reach, reach + 1):
+            if (a, b) == (0, 0) or eisenstein_norm(a, b) > limit:
+                continue
+            if not eisenstein_prime(a, b):
+                continue
+            total += 1
+            place = fundamental_place(a, b)
+            if place == "inside":
+                inside += 1
+            elif place == "unit line":
+                unit += 1
+            elif place == "mid line":
+                mid += 1
+    return inside, unit, mid, total
 
 
 def zigzag_levels(p: int, limit: int, start: int = 1) -> Iterator[int]:
@@ -2801,6 +2885,43 @@ def verify(loud: bool = True) -> bool:
     w = complex(-0.5, sqrt(3) / 2)                 # the roots are the cube roots of 1
     good &= abs(w ** 3 - 1) < 1e-12 and abs(w * w + w + 1) < 1e-12
     check("Section 17: counting x^2 + xy + y^2, and the law 2 pi N / sqrt 3", good)
+
+    # Section 18 - one sector, and the sign of the twelve maps
+    good = fundamental_place(5, 1) == "inside"
+    good &= fundamental_place(2, 0) == "unit line"
+    good &= fundamental_place(2, 1) == "mid line"
+    good &= fundamental_place(1, 3) is None and fundamental_place(0, 0) is None
+    good &= fundamental_place(-5, 1) is None and fundamental_place(5, -1) is None
+    for lim, want in ((400, (37, 4, 1, 474)), (2000, (148, 7, 1, 1824)),
+                      (10000, (611, 13, 1, 7416)), (40000, (2089, 24, 1, 25218))):
+        cen = sector_census(lim)
+        good &= cen == want
+        inside, unit, mid, total = cen
+        good &= 12 * inside + 6 * (unit + mid) == total   # the sector is the plane
+        good &= mid == 1                                  # always just 2 + w, norm 3
+        # the unit ray holds one inert prime for each q = 2 (mod 3) below sqrt N
+        good &= unit == sum(1 for q in primes_upto(isqrt(lim)) if q % 3 == 2)
+    reach = isqrt(4 * 20000 // 3) + 2                     # the sign, prime by prime
+    seats = {"inside": 0, "unit line": 0, "mid line": 0}
+    for a in range(-reach, reach + 1):
+        for b in range(-reach, reach + 1):
+            n = eisenstein_norm(a, b)
+            if (a, b) == (0, 0) or n > 20000 or not eisenstein_prime(a, b):
+                continue
+            one, both = eisenstein_sign_split(a, b)
+            twelve = len(eisenstein_orbit(a, b)) == 12
+            good &= (one, both) == ((12, 0) if twelve else (0, 6))
+            good &= one + 2 * both == 12                  # twelve maps, always
+            root = isqrt(n)                               # inert: the norm is q^2
+            good &= (both == 6) == (root * root == n or n == 3)
+            seen = [fundamental_place(x, y) for x, y in eisenstein_orbit(a, b)]
+            hits = [q for q in seen if q]     # exactly one image in the sector
+            good &= len(hits) == 1 and (hits[0] == "inside") == twelve
+            place = fundamental_place(a, b)
+            if place:
+                seats[place] += 1
+    good &= seats == {"inside": 1124, "unit line": 18, "mid line": 1}
+    check("Section 18: one sector, and the sign that tells split from inert", good)
 
     # Proposition 6
     good = True
